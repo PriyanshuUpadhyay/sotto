@@ -18,8 +18,7 @@ extension FluidAudioTranscriptionService {
                 throw ASRError.notInitialized
             }
             let samples = try readAudioSamples(from: audioURL)
-            let text = try await unifiedAsrManager.transcribe(samples)
-            return TextNormalizer.shared.normalizeSentence(text)
+            return try await unifiedAsrManager.transcribe(samples)
         }
         if FluidAudioModelManager.isParakeetEouModel(named: model.name) {
             throw SottoEngineError.unsupportedFluidAudioModel(model.name)
@@ -33,7 +32,7 @@ extension FluidAudioTranscriptionService {
             let pipeline = coherePipeline ?? CoherePipeline()
             coherePipeline = pipeline
             let result = try await pipeline.transcribeLong(audio: samples, models: models)
-            return TextNormalizer.shared.normalizeSentence(result.text)
+            return result.text
         }
 
         let targetVersion = try version(for: model)
@@ -93,7 +92,7 @@ extension FluidAudioTranscriptionService {
         if attemptBoosting, let rescored = await rescore(result, samples: speechAudio, vocabulary: vocabulary) {
             text = rescored.text
         }
-        return TextNormalizer.shared.normalizeSentence(text)
+        return text
     }
 
     /// Repairs a finished streaming (agreement-based TDT) transcript with one
@@ -115,7 +114,7 @@ extension FluidAudioTranscriptionService {
             let result = try await asrManager.transcribe(padded, decoderState: &decoderState)
 
             var text = StreamingTranscriptRepair.appendingDroppedTail(
-                streaming: streaming, batch: TextNormalizer.shared.normalizeSentence(result.text))
+                streaming: streaming, batch: result.text)
             let vocabulary = await boostableVocabulary()
             if FluidAudioVocabularyBoosting.shouldAttempt(modelName: model.name, vocabulary: vocabulary) {
                 if let rescored = await rescore(result, samples: samples, vocabulary: vocabulary) {

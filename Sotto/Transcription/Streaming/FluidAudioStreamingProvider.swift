@@ -198,7 +198,7 @@ final class FluidAudioStreamingProvider: StreamingTranscriptionProvider {
             guard let tokenTimings = result.tokenTimings, !tokenTimings.isEmpty else {
                 let trimmed = result.text.trimmingCharacters(in: .whitespacesAndNewlines)
                 if !trimmed.isEmpty {
-                    cachedTailText = TextNormalizer.shared.normalizeSentence(trimmed)
+                    cachedTailText = trimmed
                     cachedTailSampleCount = decodedThroughSampleCount
                     eventsContinuation?.yield(.partial(text: result.text))
                 }
@@ -210,12 +210,11 @@ final class FluidAudioStreamingProvider: StreamingTranscriptionProvider {
             guard !words.isEmpty else { return }
 
             let agreementResult = agreementEngine.processTranscriptionResult(words: words, resultConfidence: result.confidence)
-            cachedTailText = TextNormalizer.shared.normalizeSentence(agreementResult.hypothesisText)
+            cachedTailText = agreementResult.hypothesisText
             cachedTailSampleCount = decodedThroughSampleCount
 
             if !agreementResult.newlyConfirmedText.isEmpty {
-                let normalizedConfirmed = TextNormalizer.shared.normalizeSentence(agreementResult.newlyConfirmedText)
-                eventsContinuation?.yield(.committed(text: normalizedConfirmed))
+                eventsContinuation?.yield(.committed(text: agreementResult.newlyConfirmedText))
             }
             if !agreementResult.fullText.isEmpty {
                 eventsContinuation?.yield(.partial(text: agreementResult.fullText))
@@ -289,7 +288,7 @@ final class FluidAudioStreamingProvider: StreamingTranscriptionProvider {
             let result = try await asrManager.transcribe(samples, decoderState: &state)
             let text = result.text.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !text.isEmpty else { return nil }
-            return TextNormalizer.shared.normalizeSentence(text)
+            return text
         } catch {
             logger.error("Final transcription failed: \(error.localizedDescription, privacy: .public)")
             return nil

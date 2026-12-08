@@ -23,7 +23,7 @@ private final class EouCommitDeltaTracker: @unchecked Sendable {
         guard !lastCommittedTranscript.isEmpty else {
             lastCommittedTranscript = trimmedTranscript
             lock.unlock()
-            return TextNormalizer.shared.normalizeSentence(trimmedTranscript)
+            return trimmedTranscript
         }
         if trimmedTranscript == lastCommittedTranscript {
             lock.unlock()
@@ -40,7 +40,7 @@ private final class EouCommitDeltaTracker: @unchecked Sendable {
         lastCommittedTranscript = trimmedTranscript
         lock.unlock()
 
-        return TextNormalizer.shared.normalizeSentence(segment)
+        return segment
     }
 
     func partialSegment(from transcript: String) -> String {
