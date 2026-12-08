@@ -25,13 +25,13 @@ struct LanguageSelectionView: View {
         NotificationCenter.default.post(name: .AppSettingsDidChange, object: nil)
     }
 
-    private func languageSelectionDisabled() -> Bool {
-        guard let model = transcriptionModelManager.currentTranscriptionModel else { return false }
-        return Self.languageSelectionDisabled(for: model)
+    enum LanguageControl {
+        case autodetected, picker, englishOnly
     }
 
-    static func languageSelectionDisabled(for model: any TranscriptionModel) -> Bool {
-        model.provider == .fluidAudio && model.isMultilingualModel && !isCohereModel(model)
+    static func languageControl(for model: any TranscriptionModel) -> LanguageControl {
+        guard model.supportedLanguages.count > 1 else { return .englishOnly }
+        return model.provider == .fluidAudio && !isCohereModel(model) ? .autodetected : .picker
     }
 
     private static func isCohereModel(_ model: any TranscriptionModel) -> Bool {
@@ -84,7 +84,8 @@ struct LanguageSelectionView: View {
 
                 if let currentModel = transcriptionModelManager.currentTranscriptionModel
                 {
-                    if languageSelectionDisabled() {
+                    switch Self.languageControl(for: currentModel) {
+                    case .autodetected:
                         VStack(alignment: .leading, spacing: 8) {
                             Text("Language: Autodetected")
                                 .font(.subheadline)
@@ -99,7 +100,7 @@ struct LanguageSelectionView: View {
                                 .foregroundColor(.secondary)
                         }
                         .disabled(true)
-                    } else if currentModel.isMultilingualModel {
+                    case .picker:
                         VStack(alignment: .leading, spacing: 8) {
                             Picker("Select Language", selection: languageChoice) {
                                 ForEach(
@@ -131,7 +132,7 @@ struct LanguageSelectionView: View {
                                 .font(.caption)
                                 .foregroundColor(.secondary)
                         }
-                    } else {
+                    case .englishOnly:
                         // Display English without overwriting the preferred language for other models.
                         VStack(alignment: .leading, spacing: 8) {
                             Text("Language: English")
@@ -162,7 +163,8 @@ struct LanguageSelectionView: View {
     // New compact view for menu bar
     private var menuItemView: some View {
         Group {
-            if languageSelectionDisabled() {
+            switch transcriptionModelManager.currentTranscriptionModel.map(Self.languageControl(for:)) ?? .englishOnly {
+            case .autodetected:
                 Button {
                     // Do nothing, just showing info
                 } label: {
@@ -170,7 +172,7 @@ struct LanguageSelectionView: View {
                         .foregroundColor(.secondary)
                 }
                 .disabled(true)
-            } else if transcriptionModelManager.currentTranscriptionModel?.isMultilingualModel == true {
+            case .picker:
                 Menu {
                     ForEach(
                         getCurrentModelLanguages().sorted(by: {
@@ -195,7 +197,7 @@ struct LanguageSelectionView: View {
                             .font(.system(size: 10))
                     }
                 }
-            } else {
+            case .englishOnly:
                 // For English-only models
                 Button {
                     // Do nothing, just showing info

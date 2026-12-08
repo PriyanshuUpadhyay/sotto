@@ -12,9 +12,14 @@ final class SettingsModelsTabTests: XCTestCase {
         let models = TranscriptionModelMapper.availableModels()
         let nano = try XCTUnwrap(models.first { $0.name == TranscriptionTier.cohereNanoModelId })
         let parakeet = try XCTUnwrap(models.first { $0.name == "parakeet-tdt-0.6b-v3" })
-        XCTAssertFalse(LanguageSelectionView.languageSelectionDisabled(for: nano))
-        XCTAssertTrue(LanguageSelectionView.languageSelectionDisabled(for: parakeet))
+        XCTAssertEqual(LanguageSelectionView.languageControl(for: nano), .picker)
+        XCTAssertEqual(LanguageSelectionView.languageControl(for: parakeet), .autodetected)
         XCTAssertEqual(Set(nano.supportedLanguages.keys), ["en", "auto"])
+    }
+
+    func test_appleSpeechUsesEnglishOnlyControl() throws {
+        let appleSpeech = try XCTUnwrap(TranscriptionModelMapper.availableModels().first { $0.name == "apple-speech" })
+        XCTAssertEqual(LanguageSelectionView.languageControl(for: appleSpeech), .englishOnly)
     }
 
     /// The tier→modelId mapping must be TOTAL (every case yields a non-empty id)
