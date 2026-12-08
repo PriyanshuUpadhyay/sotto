@@ -301,7 +301,7 @@ class FluidAudioModelManager: ObservableObject {
             .appendingPathComponent(Repo.cohereTranscribe2NanoCoreml.folderName, isDirectory: true)
     }
 
-    nonisolated private static func fluidAudioModelsRootDirectory() -> URL {
+    nonisolated static func fluidAudioModelsRootDirectory() -> URL {
         let fileManager = FileManager.default
         let root: URL
         if let appSupport = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
