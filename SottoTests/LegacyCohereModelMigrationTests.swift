@@ -21,8 +21,8 @@ struct LegacyCohereModelMigrationTests {
         try nanoContents.write(to: vocab)
 
         let legacyId = "cohere-transcribe-03-2026"
-        let legacyDownloadKey = "ParakeetModelDownloaded_\(legacyId)"
-        let nanoDownloadKey = "ParakeetModelDownloaded_\(TranscriptionTier.cohereNanoModelId)"
+        let legacyDownloadKey = FluidAudioModelManager.parakeetDefaultsKey(for: legacyId)
+        let nanoDownloadKey = FluidAudioModelManager.parakeetDefaultsKey(for: TranscriptionTier.cohereNanoModelId)
         defaults.set(legacyId, forKey: "CurrentTranscriptionModel")
         if didDownload {
             defaults.set(true, forKey: legacyDownloadKey)

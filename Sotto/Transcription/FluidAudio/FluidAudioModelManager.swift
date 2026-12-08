@@ -75,8 +75,12 @@ class FluidAudioModelManager: ObservableObject {
 
     // MARK: - Query helpers
 
+    nonisolated static func parakeetDefaultsKey(for modelName: String) -> String {
+        "ParakeetModelDownloaded_\(modelName)"
+    }
+
     func isFluidAudioModelDownloaded(named modelName: String) -> Bool {
-        UserDefaults.standard.bool(forKey: parakeetDefaultsKey(for: modelName))
+        UserDefaults.standard.bool(forKey: Self.parakeetDefaultsKey(for: modelName))
     }
 
     func isFluidAudioModelDownloaded(_ model: FluidAudioModel) -> Bool {
@@ -154,12 +158,12 @@ class FluidAudioModelManager: ObservableObject {
                     _ = try await AsrModels.downloadAndLoad(version: version)
                     _ = try await VadManager()
                 }
-                UserDefaults.standard.set(true, forKey: self.parakeetDefaultsKey(for: modelName))
+                UserDefaults.standard.set(true, forKey: Self.parakeetDefaultsKey(for: modelName))
                 self.downloadProgress[modelName] = 1.0
                 didSucceed = true
             } catch {
                 if (error as? CancellationError) == nil {
-                    UserDefaults.standard.set(false, forKey: self.parakeetDefaultsKey(for: modelName))
+                    UserDefaults.standard.set(false, forKey: Self.parakeetDefaultsKey(for: modelName))
                     self.downloadErrors[modelName] = error.localizedDescription
                     self.logger.error("❌ FluidAudio download failed for \(modelName, privacy: .public): \(error.localizedDescription, privacy: .public)")
                 }
@@ -209,7 +213,7 @@ class FluidAudioModelManager: ObservableObject {
             if FileManager.default.fileExists(atPath: cacheDirectory.path) {
                 try FileManager.default.removeItem(at: cacheDirectory)
             }
-            UserDefaults.standard.set(false, forKey: parakeetDefaultsKey(for: model.name))
+            UserDefaults.standard.set(false, forKey: Self.parakeetDefaultsKey(for: model.name))
         } catch {
             // Silently ignore removal errors
         }
@@ -232,10 +236,6 @@ class FluidAudioModelManager: ObservableObject {
     }
 
     // MARK: - Private helpers
-
-    private func parakeetDefaultsKey(for modelName: String) -> String {
-        "ParakeetModelDownloaded_\(modelName)"
-    }
 
     private func cacheDirectory(for modelName: String) -> URL? {
         if FluidAudioModelManager.isParakeetUnifiedModel(named: modelName) {

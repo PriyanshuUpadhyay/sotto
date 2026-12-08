@@ -1,3 +1,4 @@
+import FluidAudio
 import Foundation
 import OSLog
 
@@ -9,7 +10,7 @@ enum LegacyCohereModelMigration {
         guard !defaults.bool(forKey: completedKey) else { return }
 
         let legacyModelId = "cohere-transcribe-03-2026"
-        let downloadKey = "ParakeetModelDownloaded_\(legacyModelId)"
+        let downloadKey = FluidAudioModelManager.parakeetDefaultsKey(for: legacyModelId)
         let pendingKey = "legacy-cohere-model-cleanup-pending"
         let shouldDelete = defaults.bool(forKey: downloadKey) || defaults.bool(forKey: pendingKey)
         // Keep proof of Sotto's download for a retry after the retired flag is cleared.
@@ -23,7 +24,9 @@ enum LegacyCohereModelMigration {
 
         if shouldDelete {
             // This is the parent of the retired q8 bundle, not the Nano cache.
-            let legacyDirectory = modelsRoot.appendingPathComponent("cohere-transcribe", isDirectory: true)
+            let legacyDirectory = modelsRoot
+                .appendingPathComponent(Repo.cohereTranscribeCoreml.folderName, isDirectory: true)
+                .deletingLastPathComponent()
             do {
                 try FileManager.default.removeItem(at: legacyDirectory)
             } catch let error as CocoaError where error.code == .fileNoSuchFile {
