@@ -67,7 +67,7 @@ class FluidAudioModelManager: ObservableObject {
     /// CoherePipeline (not AsrManager/AsrModelVersion); the FluidAudio-keyed
     /// download/cache/transcribe paths branch on this.
     nonisolated static func isCohereModel(named modelName: String) -> Bool {
-        modelName == "cohere-transcribe-03-2026"
+        modelName == "cohere-transcribe-2.0-nano"
     }
 
     nonisolated static let parakeetUnifiedPrecision: UnifiedEncoderPrecision = .int8
@@ -146,7 +146,7 @@ class FluidAudioModelManager: ObservableObject {
                     // the shared FluidAudio models root, then load it lazily at
                     // transcribe time.
                     try await ModelHub.download(
-                        .cohereTranscribeCoreml,
+                        .cohereTranscribe2NanoCoreml,
                         to: FluidAudioModelManager.fluidAudioModelsRootDirectory())
                 } else {
                     guard let version = FluidAudioModelManager.knownAsrVersion(for: modelName) else {
@@ -296,12 +296,10 @@ class FluidAudioModelManager: ObservableObject {
             .appendingPathComponent(nemotronStreamingChunkSize.repo.folderName, isDirectory: true)
     }
 
-    // CoherePipeline exposes no cache-directory helper; ModelHub.download
-    // lays the bundle out at <root>/<Repo.cohereTranscribeCoreml.folderName>
-    // (== "cohere-transcribe/q8"), which is also the encoder/decoder/vocab dir.
+    // The download folder also holds the encoder, decoder, and vocabulary.
     nonisolated static func cohereCacheDirectory() -> URL {
         fluidAudioModelsRootDirectory()
-            .appendingPathComponent(Repo.cohereTranscribeCoreml.folderName, isDirectory: true)
+            .appendingPathComponent(Repo.cohereTranscribe2NanoCoreml.folderName, isDirectory: true)
     }
 
     nonisolated private static func fluidAudioModelsRootDirectory() -> URL {

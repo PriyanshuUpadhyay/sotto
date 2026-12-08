@@ -31,7 +31,9 @@ extension FluidAudioTranscriptionService {
             let models = try await ensureCohereModels()
             let pipeline = coherePipeline ?? CoherePipeline()
             coherePipeline = pipeline
-            let result = try await pipeline.transcribeLong(audio: samples, models: models)
+            let language = Self.cohereLanguage(for: UserDefaults.standard.string(forKey: "SelectedLanguage"))
+            let result = try await pipeline.transcribeLong(
+                audio: samples, models: models, language: language, transcriptMode: .clean)
             return result.text
         }
 
@@ -134,6 +136,10 @@ extension FluidAudioTranscriptionService {
         }
     }
 
+    static func cohereLanguage(for selectedLanguage: String?) -> CohereAsrConfig.Language? {
+        selectedLanguage == "en" ? .english : nil
+    }
+
     /// Load (and cache) the Cohere CoreML encoder/decoder/vocab from the
     /// FluidAudio models cache. The bundle must already be on disk (downloaded
     /// via FluidAudioModelManager); loadModels throws if it isn't.
@@ -163,7 +169,7 @@ extension FluidAudioTranscriptionService {
         let dir = FluidAudioModelManager.cohereCacheDirectory()
         let task = Task { () throws -> CoherePipeline.LoadedModels in
             try await CoherePipeline.loadModels(
-                encoderDir: dir, decoderDir: dir, vocabDir: dir)
+                encoderDir: dir, decoderDir: dir, vocabDir: dir, model: .transcribe2Nano)
         }
         cohereLoadingTask = task
 
