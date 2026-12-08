@@ -12,6 +12,7 @@ enum TranscriptionTier: String, CaseIterable, Identifiable, Hashable {
     case balanced
     case best
     case multilingual
+    case accurate
 
     var id: String { rawValue }
 
@@ -35,6 +36,7 @@ enum TranscriptionTier: String, CaseIterable, Identifiable, Hashable {
         case .balanced: return "ggml-large-v3-turbo-q5_0"
         case .best:     return "ggml-large-v3-turbo"
         case .multilingual: return "parakeet-tdt-0.6b-v3"
+        case .accurate: return "cohere-transcribe-2.0-nano"
         }
     }
 
@@ -45,6 +47,7 @@ enum TranscriptionTier: String, CaseIterable, Identifiable, Hashable {
         case .balanced: return "Balanced"
         case .best:     return "Best"
         case .multilingual: return "Multilingual"
+        case .accurate: return "Accurate"
         }
     }
 
@@ -55,6 +58,7 @@ enum TranscriptionTier: String, CaseIterable, Identifiable, Hashable {
         case .balanced: return "Quantized Whisper Turbo — multilingual, lighter."
         case .best:     return "Full Whisper Turbo — multilingual, highest quality."
         case .multilingual: return "Parakeet V3 — 25 languages, slightly lower English accuracy."
+        case .accurate: return "Cohere Transcribe 2 Nano — most accurate, 14 languages, no live preview."
         }
     }
 }

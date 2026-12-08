@@ -8,6 +8,15 @@ final class SettingsModelsTabTests: XCTestCase {
     // "Transcription models surface as Fast/Balanced/Best tiers; the existing
     //  TranscriptionModelManager download/select flow stays underneath."
 
+    func test_languagePickerIsAvailableForNanoButNotParakeetV3() throws {
+        let models = TranscriptionModelMapper.availableModels()
+        let nano = try XCTUnwrap(models.first { $0.name == "cohere-transcribe-2.0-nano" })
+        let parakeet = try XCTUnwrap(models.first { $0.name == "parakeet-tdt-0.6b-v3" })
+        XCTAssertFalse(LanguageSelectionView.languageSelectionDisabled(for: nano))
+        XCTAssertTrue(LanguageSelectionView.languageSelectionDisabled(for: parakeet))
+        XCTAssertEqual(Set(nano.supportedLanguages.keys), ["en", "auto"])
+    }
+
     /// The tier→modelId mapping must be TOTAL (every case yields a non-empty id)
     /// and CONCRETE (every id is a real model name the manager knows about).
     /// Dropping a tier breaks `allCases`; mapping a tier to an empty/bogus id

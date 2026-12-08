@@ -34,8 +34,25 @@ struct LanguageSelectionView: View {
     }
 
     private func languageSelectionDisabled() -> Bool {
-        transcriptionModelManager.currentTranscriptionModel?.provider == .fluidAudio
-            && isMultilingualModel()
+        guard let model = transcriptionModelManager.currentTranscriptionModel else { return false }
+        return Self.languageSelectionDisabled(for: model)
+    }
+
+    static func languageSelectionDisabled(for model: any TranscriptionModel) -> Bool {
+        model.provider == .fluidAudio && model.supportedLanguages.count > 1 && !isCohereModel(model)
+    }
+
+    private static func isCohereModel(_ model: any TranscriptionModel) -> Bool {
+        model.provider == .fluidAudio && FluidAudioModelManager.isCohereModel(named: model.name)
+    }
+
+    private var languageChoice: Binding<String> {
+        guard let model = transcriptionModelManager.currentTranscriptionModel,
+              Self.isCohereModel(model) else { return $selectedLanguage }
+        return Binding(
+            get: { selectedLanguage == "en" ? "en" : "auto" },
+            set: { selectedLanguage = $0 }
+        )
     }
 
     // Function to get current model's supported languages
@@ -48,7 +65,7 @@ struct LanguageSelectionView: View {
 
     // Get the display name of the current language
     private func currentLanguageDisplayName() -> String {
-        return getCurrentModelLanguages()[selectedLanguage] ?? "Unknown"
+        return getCurrentModelLanguages()[languageChoice.wrappedValue] ?? "Unknown"
     }
 
     var body: some View {
@@ -92,7 +109,7 @@ struct LanguageSelectionView: View {
                         .disabled(true)
                     } else if isMultilingualModel() {
                         VStack(alignment: .leading, spacing: 8) {
-                            Picker("Select Language", selection: $selectedLanguage) {
+                            Picker("Select Language", selection: languageChoice) {
                                 ForEach(
                                     currentModel.supportedLanguages.sorted(by: {
                                         $0.value < $1.value
@@ -106,7 +123,7 @@ struct LanguageSelectionView: View {
                                 updateLanguage(newValue)
                             }
                             .onAppear {
-                                if currentModel.supportedLanguages[selectedLanguage] == nil {
+                                if !Self.isCohereModel(currentModel), currentModel.supportedLanguages[selectedLanguage] == nil {
                                     updateLanguage("auto")
                                 }
                             }
@@ -115,7 +132,9 @@ struct LanguageSelectionView: View {
                                 .font(.caption)
                                 .foregroundColor(.secondary)
 
-                            Text("English, Hinglish, or Multilingual (auto-detect).")
+                            Text(Self.isCohereModel(currentModel)
+                                 ? "Select English, or let Nano detect the language with Multilingual."
+                                 : "English, Hinglish, or Multilingual (auto-detect).")
                                 .font(.caption)
                                 .foregroundColor(.secondary)
                         }
@@ -170,7 +189,7 @@ struct LanguageSelectionView: View {
                         } label: {
                             HStack {
                                 Text(value)
-                                if selectedLanguage == key {
+                                if languageChoice.wrappedValue == key {
                                     Image(systemName: "checkmark")
                                 }
                             }
