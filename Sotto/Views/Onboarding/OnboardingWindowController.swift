@@ -17,7 +17,7 @@ final class OnboardingWindowController {
         }
 
         let panel = NSPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 480, height: 640),
+            contentRect: NSRect(origin: .zero, size: OnboardingFlow.windowSize),
             styleMask: [.titled, .fullSizeContentView, .nonactivatingPanel],
             backing: .buffered,
             defer: false
@@ -41,7 +41,7 @@ final class OnboardingWindowController {
             }
         )
         panel.contentViewController = host
-        panel.setContentSize(NSSize(width: 480, height: 640))
+        panel.setContentSize(OnboardingFlow.windowSize)
         panel.center()
 
         window = panel

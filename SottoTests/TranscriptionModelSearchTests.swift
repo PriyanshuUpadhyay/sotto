@@ -10,6 +10,18 @@ struct TranscriptionModelSearchTests {
         #expect(results.allSatisfy { $0.provider == .whisper })
     }
 
+    @Test func appleSpeechCardAndSearchShowEnglishOnly() throws {
+        let models = self.models
+        let appleSpeech = try #require(models.first { $0.name == "apple-speech" })
+        #expect(!appleSpeech.isMultilingualModel)
+        #expect(appleSpeech.language == "English-only")
+
+        let englishResults = TranscriptionModelSearch.results(in: models, query: "English-only")
+        #expect(englishResults.contains { $0.name == appleSpeech.name })
+        let multilingualResults = TranscriptionModelSearch.results(in: models, query: "Multilingual")
+        #expect(!multilingualResults.contains { $0.name == appleSpeech.name })
+    }
+
     @Test func unknownSearchHasNoResults() {
         #expect(TranscriptionModelSearch.results(in: models, query: "no-such-model").isEmpty)
     }

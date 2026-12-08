@@ -28,8 +28,7 @@ final class FluidAudioStreamingProvider: StreamingTranscriptionProvider {
     private var isTranscribing = false
     private var lastTranscribedSampleCount = 0
     private let minNewSamples = 8000 // ~0.5s
-    // A periodic pass's own not-yet-confirmed tail, normalized the same way
-    // transcribeRemainingAudio()'s result is — reused by commit() instead of
+    // A periodic pass's own not-yet-confirmed tail — reused by commit() instead of
     // paying for another decode of audio that pass already covered
     // (commit() cancels+awaits the periodic task, so a pass that was
     // uninterruptibly mid-decode still finishes and produces this). The two
@@ -198,7 +197,7 @@ final class FluidAudioStreamingProvider: StreamingTranscriptionProvider {
             guard let tokenTimings = result.tokenTimings, !tokenTimings.isEmpty else {
                 let trimmed = result.text.trimmingCharacters(in: .whitespacesAndNewlines)
                 if !trimmed.isEmpty {
-                    cachedTailText = TextNormalizer.shared.normalizeSentence(trimmed)
+                    cachedTailText = trimmed
                     cachedTailSampleCount = decodedThroughSampleCount
                     eventsContinuation?.yield(.partial(text: result.text))
                 }
@@ -210,12 +209,11 @@ final class FluidAudioStreamingProvider: StreamingTranscriptionProvider {
             guard !words.isEmpty else { return }
 
             let agreementResult = agreementEngine.processTranscriptionResult(words: words, resultConfidence: result.confidence)
-            cachedTailText = TextNormalizer.shared.normalizeSentence(agreementResult.hypothesisText)
+            cachedTailText = agreementResult.hypothesisText
             cachedTailSampleCount = decodedThroughSampleCount
 
             if !agreementResult.newlyConfirmedText.isEmpty {
-                let normalizedConfirmed = TextNormalizer.shared.normalizeSentence(agreementResult.newlyConfirmedText)
-                eventsContinuation?.yield(.committed(text: normalizedConfirmed))
+                eventsContinuation?.yield(.committed(text: agreementResult.newlyConfirmedText))
             }
             if !agreementResult.fullText.isEmpty {
                 eventsContinuation?.yield(.partial(text: agreementResult.fullText))
@@ -289,7 +287,7 @@ final class FluidAudioStreamingProvider: StreamingTranscriptionProvider {
             let result = try await asrManager.transcribe(samples, decoderState: &state)
             let text = result.text.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !text.isEmpty else { return nil }
-            return TextNormalizer.shared.normalizeSentence(text)
+            return text
         } catch {
             logger.error("Final transcription failed: \(error.localizedDescription, privacy: .public)")
             return nil

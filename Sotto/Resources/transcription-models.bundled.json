@@ -147,6 +147,45 @@
       "notes": "Unified Parakeet backend powering both batch and true streaming dictation via FluidAudio's UnifiedAsrManager / StreamingUnifiedAsrManager (int8 encoder)."
     },
     {
+      "id": "cohere-transcribe-2.0-nano",
+      "family": "cohere-transcribe",
+      "display_name": "Cohere Transcribe 2 Nano",
+      "description": "On-device transcription in 14 languages. Nano runs on the Neural Engine and has no live preview.",
+      "framework": "fluidaudio_coreml",
+      "weights": {
+        "size_gb": 0.53,
+        "source_url": "https://huggingface.co/FluidInference/cohere-transcribe-2.0-nano-coreml/tree/main/q8",
+        "checksum_sha256": null
+      },
+      "license": "Apache-2.0",
+      "license_url": "https://www.apache.org/licenses/LICENSE-2.0",
+      "languages": ["en", "multi"],
+      "is_multilingual": true,
+      "wer": {
+        "ami": 0.0770,
+        "earnings22": 0.0505,
+        "gigaspeech": 0.0733,
+        "spgispeech": 0.0218,
+        "urgent24": 0.0982,
+        "monsoon_en_in": 0.0285,
+        "voxpopuli": 0.0160
+      },
+      "wer_source": "Cohere model card, Open ASR Leaderboard v1.18.0 (2026-12-04): https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano",
+      "rtf_p50": {},
+      "rtf_p50_source": "No per-device RTF in this manifest.",
+      "first_token_ms_p50": null,
+      "peak_ram_mb": null,
+      "supports_streaming": false,
+      "supports_word_timestamps": false,
+      "supports_translation": false,
+      "min_macos": "14.0",
+      "is_default": false,
+      "is_experimental": false,
+      "is_deprecated": false,
+      "release_date": "2026-12-07",
+      "notes": "CoreML q8 bundle; transcript mode follows the Remove filler words setting."
+    },
+    {
       "id": "ggml-large-v3",
       "family": "whisper-legacy",
       "display_name": "Large v3",

@@ -16,7 +16,6 @@ enum TranscriptionModelMapper {
                 name: entry.id,
                 displayName: entry.display_name,
                 description: entry.description,
-                isMultilingualModel: entry.is_multilingual,
                 supportedLanguages: LanguageDictionary.forProvider(
                     isMultilingual: entry.is_multilingual,
                     provider: .nativeApple

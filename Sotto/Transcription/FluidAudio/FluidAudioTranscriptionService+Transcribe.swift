@@ -18,8 +18,7 @@ extension FluidAudioTranscriptionService {
                 throw ASRError.notInitialized
             }
             let samples = try readAudioSamples(from: audioURL)
-            let text = try await unifiedAsrManager.transcribe(samples)
-            return TextNormalizer.shared.normalizeSentence(text)
+            return try await unifiedAsrManager.transcribe(samples)
         }
         if FluidAudioModelManager.isParakeetEouModel(named: model.name) {
             throw SottoEngineError.unsupportedFluidAudioModel(model.name)
@@ -32,8 +31,11 @@ extension FluidAudioTranscriptionService {
             let models = try await ensureCohereModels()
             let pipeline = coherePipeline ?? CoherePipeline()
             coherePipeline = pipeline
-            let result = try await pipeline.transcribeLong(audio: samples, models: models)
-            return TextNormalizer.shared.normalizeSentence(result.text)
+            let language = Self.cohereLanguage(for: UserDefaults.standard.string(forKey: "SelectedLanguage"))
+            let transcriptMode = Self.cohereTranscriptMode(removeFillerWords: FillerWordManager.shared.isEnabled)
+            let result = try await pipeline.transcribeLong(
+                audio: samples, models: models, language: language, transcriptMode: transcriptMode)
+            return result.text
         }
 
         let targetVersion = try version(for: model)
@@ -93,7 +95,7 @@ extension FluidAudioTranscriptionService {
         if attemptBoosting, let rescored = await rescore(result, samples: speechAudio, vocabulary: vocabulary) {
             text = rescored.text
         }
-        return TextNormalizer.shared.normalizeSentence(text)
+        return text
     }
 
     /// Repairs a finished streaming (agreement-based TDT) transcript with one
@@ -115,7 +117,7 @@ extension FluidAudioTranscriptionService {
             let result = try await asrManager.transcribe(padded, decoderState: &decoderState)
 
             var text = StreamingTranscriptRepair.appendingDroppedTail(
-                streaming: streaming, batch: TextNormalizer.shared.normalizeSentence(result.text))
+                streaming: streaming, batch: result.text)
             let vocabulary = await boostableVocabulary()
             if FluidAudioVocabularyBoosting.shouldAttempt(modelName: model.name, vocabulary: vocabulary) {
                 if let rescored = await rescore(result, samples: samples, vocabulary: vocabulary) {
@@ -133,6 +135,14 @@ extension FluidAudioTranscriptionService {
             logger.notice("streaming repair skipped: \(error.localizedDescription, privacy: .public)")
             return streaming
         }
+    }
+
+    static func cohereLanguage(for selectedLanguage: String?) -> CohereAsrConfig.Language? {
+        CohereAsrConfig.Language(rawValue: LanguageDictionary.cohereLanguageCode(for: selectedLanguage))
+    }
+
+    static func cohereTranscriptMode(removeFillerWords: Bool) -> CohereAsrConfig.TranscriptMode {
+        removeFillerWords ? .clean : .verbatim
     }
 
     /// Load (and cache) the Cohere CoreML encoder/decoder/vocab from the
@@ -164,7 +174,7 @@ extension FluidAudioTranscriptionService {
         let dir = FluidAudioModelManager.cohereCacheDirectory()
         let task = Task { () throws -> CoherePipeline.LoadedModels in
             try await CoherePipeline.loadModels(
-                encoderDir: dir, decoderDir: dir, vocabDir: dir)
+                encoderDir: dir, decoderDir: dir, vocabDir: dir, model: .transcribe2Nano)
         }
         cohereLoadingTask = task
 

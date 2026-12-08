@@ -25,6 +25,25 @@ import Testing
         #expect(path.hasSuffix("/FluidAudio/Models/nemotron-streaming/560ms"))
     }
 
+    @Test("only the Nano id selects the Cohere backend")
+    func cohereModelRecognition() {
+        #expect(FluidAudioModelManager.isCohereModel(named: TranscriptionTier.cohereNanoModelId))
+        #expect(!FluidAudioModelManager.isCohereModel(named: "cohere-transcribe-03-2026"))
+    }
+
+    @Test("Nano uses English only when the selected language is English")
+    func cohereLanguageMapping() {
+        #expect(FluidAudioTranscriptionService.cohereLanguage(for: "en") == .english)
+        #expect(FluidAudioTranscriptionService.cohereLanguage(for: "auto") == nil)
+        #expect(FluidAudioTranscriptionService.cohereLanguage(for: "hinglish") == nil)
+    }
+
+    @Test("Nano uses verbatim transcription when filler removal is disabled")
+    func cohereTranscriptModeFollowsFillerRemoval() {
+        #expect(FluidAudioTranscriptionService.cohereTranscriptMode(removeFillerWords: true) == .clean)
+        #expect(FluidAudioTranscriptionService.cohereTranscriptMode(removeFillerWords: false) == .verbatim)
+    }
+
     @Test("unknown FluidAudio ids are reported as unknown")
     func unknownIdsDoNotDefaultToV3() {
         #expect(FluidAudioModelManager.knownAsrVersion(for: "parakeet-realtime-eou-120m") == nil)

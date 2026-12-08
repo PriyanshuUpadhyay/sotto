@@ -49,7 +49,6 @@ private final class TestableStreamingTranscriptionService: StreamingTranscriptio
         name: "fake",
         displayName: "Fake",
         description: "",
-        isMultilingualModel: false,
         supportedLanguages: [:]
     )
 

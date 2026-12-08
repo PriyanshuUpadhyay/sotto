@@ -170,8 +170,11 @@ struct SottoApp: App {
         engine.recorderUIManager = recorderUIManager
 
         // 6. Initialize model state
-        // Migration and refreshAllAvailableModels must run before loadCurrentTranscriptionModel so renamed keys are remapped and imported models are present when restoring the saved selection.
+        // Migrate saved model selections before restoring them from the refreshed model list.
         StreamingKeysMigration.run()
+        if !AppRuntimeMode.isHeadlessTest {
+            LegacyCohereModelMigration.run(defaults: .standard, modelsRoot: FluidAudioModelManager.fluidAudioModelsRootDirectory())
+        }
         whisperModelManager.createModelsDirectoryIfNeeded()
         whisperModelManager.loadAvailableModels()
         transcriptionModelManager.refreshAllAvailableModels()

@@ -55,7 +55,9 @@ struct NativeAppleModel: TranscriptionModel {
     let displayName: String
     let description: String
     let provider: ModelProvider = .nativeApple
-    let isMultilingualModel: Bool
+    var isMultilingualModel: Bool {
+        supportedLanguages.count > 1
+    }
     let supportedLanguages: [String: String]
 }
 

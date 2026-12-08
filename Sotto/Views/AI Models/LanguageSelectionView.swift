@@ -25,17 +25,26 @@ struct LanguageSelectionView: View {
         NotificationCenter.default.post(name: .AppSettingsDidChange, object: nil)
     }
 
-    // Function to check if current model is multilingual
-    private func isMultilingualModel() -> Bool {
-        guard let currentModel = transcriptionModelManager.currentTranscriptionModel else {
-            return false
-        }
-        return currentModel.supportedLanguages.count > 1
+    enum LanguageControl {
+        case autodetected, picker, englishOnly
     }
 
-    private func languageSelectionDisabled() -> Bool {
-        transcriptionModelManager.currentTranscriptionModel?.provider == .fluidAudio
-            && isMultilingualModel()
+    static func languageControl(for model: any TranscriptionModel) -> LanguageControl {
+        guard model.supportedLanguages.count > 1 else { return .englishOnly }
+        return model.provider == .fluidAudio && !isCohereModel(model) ? .autodetected : .picker
+    }
+
+    private static func isCohereModel(_ model: any TranscriptionModel) -> Bool {
+        model.provider == .fluidAudio && FluidAudioModelManager.isCohereModel(named: model.name)
+    }
+
+    private var languageChoice: Binding<String> {
+        guard let model = transcriptionModelManager.currentTranscriptionModel,
+              Self.isCohereModel(model) else { return $selectedLanguage }
+        return Binding(
+            get: { LanguageDictionary.cohereLanguageCode(for: selectedLanguage) },
+            set: { selectedLanguage = $0 }
+        )
     }
 
     // Function to get current model's supported languages
@@ -48,7 +57,7 @@ struct LanguageSelectionView: View {
 
     // Get the display name of the current language
     private func currentLanguageDisplayName() -> String {
-        return getCurrentModelLanguages()[selectedLanguage] ?? "Unknown"
+        return getCurrentModelLanguages()[languageChoice.wrappedValue] ?? "Unknown"
     }
 
     var body: some View {
@@ -75,7 +84,8 @@ struct LanguageSelectionView: View {
 
                 if let currentModel = transcriptionModelManager.currentTranscriptionModel
                 {
-                    if languageSelectionDisabled() {
+                    switch Self.languageControl(for: currentModel) {
+                    case .autodetected:
                         VStack(alignment: .leading, spacing: 8) {
                             Text("Language: Autodetected")
                                 .font(.subheadline)
@@ -90,9 +100,9 @@ struct LanguageSelectionView: View {
                                 .foregroundColor(.secondary)
                         }
                         .disabled(true)
-                    } else if isMultilingualModel() {
+                    case .picker:
                         VStack(alignment: .leading, spacing: 8) {
-                            Picker("Select Language", selection: $selectedLanguage) {
+                            Picker("Select Language", selection: languageChoice) {
                                 ForEach(
                                     currentModel.supportedLanguages.sorted(by: {
                                         $0.value < $1.value
@@ -106,7 +116,8 @@ struct LanguageSelectionView: View {
                                 updateLanguage(newValue)
                             }
                             .onAppear {
-                                if currentModel.supportedLanguages[selectedLanguage] == nil {
+                                // Nano displays auto for a Whisper-only choice without overwriting it.
+                                if !Self.isCohereModel(currentModel), currentModel.supportedLanguages[selectedLanguage] == nil {
                                     updateLanguage("auto")
                                 }
                             }
@@ -115,11 +126,13 @@ struct LanguageSelectionView: View {
                                 .font(.caption)
                                 .foregroundColor(.secondary)
 
-                            Text("English, Hinglish, or Multilingual (auto-detect).")
+                            Text(Self.isCohereModel(currentModel)
+                                 ? "Select English, or let Nano detect the language with Multilingual."
+                                 : "English, Hinglish, or Multilingual (auto-detect).")
                                 .font(.caption)
                                 .foregroundColor(.secondary)
                         }
-                    } else {
+                    case .englishOnly:
                         // Display English without overwriting the preferred language for other models.
                         VStack(alignment: .leading, spacing: 8) {
                             Text("Language: English")
@@ -150,7 +163,8 @@ struct LanguageSelectionView: View {
     // New compact view for menu bar
     private var menuItemView: some View {
         Group {
-            if languageSelectionDisabled() {
+            switch transcriptionModelManager.currentTranscriptionModel.map(Self.languageControl(for:)) ?? .englishOnly {
+            case .autodetected:
                 Button {
                     // Do nothing, just showing info
                 } label: {
@@ -158,7 +172,7 @@ struct LanguageSelectionView: View {
                         .foregroundColor(.secondary)
                 }
                 .disabled(true)
-            } else if isMultilingualModel() {
+            case .picker:
                 Menu {
                     ForEach(
                         getCurrentModelLanguages().sorted(by: {
@@ -170,7 +184,7 @@ struct LanguageSelectionView: View {
                         } label: {
                             HStack {
                                 Text(value)
-                                if selectedLanguage == key {
+                                if languageChoice.wrappedValue == key {
                                     Image(systemName: "checkmark")
                                 }
                             }
@@ -183,7 +197,7 @@ struct LanguageSelectionView: View {
                             .font(.system(size: 10))
                     }
                 }
-            } else {
+            case .englishOnly:
                 // For English-only models
                 Button {
                     // Do nothing, just showing info
