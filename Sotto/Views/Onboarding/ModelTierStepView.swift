@@ -34,6 +34,7 @@ struct ModelTierStepView: View {
 
             HStack {
                 Spacer()
+
                 Button(action: finish) {
                     Text("Finish")
                         .font(.system(size: 15, weight: .semibold))
@@ -44,6 +45,7 @@ struct ModelTierStepView: View {
                     verticalPadding: 11
                 ))
                 .accessibilityHint("Save the selected tier and finish setup")
+
                 Spacer()
             }
             .padding(.bottom, 28)
@@ -53,19 +55,23 @@ struct ModelTierStepView: View {
 
     private func tierRow(_ tier: TranscriptionTier) -> some View {
         let isSelected = tier == selected
+
         return Button(action: { selected = tier }) {
             HStack(spacing: 10) {
                 Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
                     .foregroundColor(isSelected ? Palette.phosphor : Palette.inkTertiary)
+
                 VStack(alignment: .leading, spacing: 2) {
                     Text(tier.title)
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundColor(Palette.inkPrimary)
+
                     Text(tier.subtitle)
                         .font(.system(size: 11, weight: .regular))
                         .foregroundColor(Palette.inkSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+
                 Spacer()
             }
             .padding(.horizontal, 12)

@@ -17,13 +17,11 @@ struct TranscriptionRegistryIntegrationTests {
 
     @Test func defaultManifestEntryReachableForUnsetUserDefaults() throws {
         let loader = TranscriptionRegistryLoader()
-        let defaultEntry = loader.entries().first(where: { $0.is_default })
+        let defaultEntry = try #require(loader.entries().first(where: { $0.is_default }),
+                                        "bundled manifest must declare a default entry")
         let mapped = TranscriptionModelMapper.availableModels(using: loader)
-        #expect(defaultEntry != nil, "bundled manifest must declare a default entry")
-        if let defaultEntry {
-            #expect(mapped.contains(where: { $0.name == defaultEntry.id }),
-                    "mapper must surface the manifest's is_default entry under its manifest id")
-        }
+        #expect(mapped.contains(where: { $0.name == defaultEntry.id }),
+                "mapper must surface the manifest's is_default entry under its manifest id")
     }
 
     @Test func nanoAccuracyExceedsParakeetV2() throws {

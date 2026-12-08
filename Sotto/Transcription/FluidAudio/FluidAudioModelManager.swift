@@ -158,6 +158,7 @@ class FluidAudioModelManager: ObservableObject {
                     _ = try await AsrModels.downloadAndLoad(version: version)
                     _ = try await VadManager()
                 }
+
                 UserDefaults.standard.set(true, forKey: Self.parakeetDefaultsKey(for: modelName))
                 self.downloadProgress[modelName] = 1.0
                 didSucceed = true
