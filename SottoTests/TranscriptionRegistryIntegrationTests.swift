@@ -25,4 +25,11 @@ struct TranscriptionRegistryIntegrationTests {
                     "mapper must surface the manifest's is_default entry under its manifest id")
         }
     }
+
+    @Test func nanoAccuracyExceedsParakeetV2() throws {
+        let models = TranscriptionModelMapper.availableModels()
+        let nano = try #require(models.first { $0.name == TranscriptionTier.cohereNanoModelId } as? FluidAudioModel)
+        let parakeetV2 = try #require(models.first { $0.name == TranscriptionTier.fast.modelId } as? FluidAudioModel)
+        #expect(nano.accuracy > parakeetV2.accuracy)
+    }
 }
