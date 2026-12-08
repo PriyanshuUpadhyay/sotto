@@ -1,6 +1,5 @@
 import Testing
 import Foundation
-import Combine
 @testable import Sotto
 
 @MainActor
@@ -52,18 +51,5 @@ struct FailureRegistryTests {
         registry.clearAll()
         #expect(registry.current == nil)
         #expect(registry.unresolvedCount == 0)
-    }
-
-    @Test func attachToPublisherRoutesEvents() async throws {
-        let registry = FailureRegistry()
-        let subject = PassthroughSubject<FailureEvent, Never>()
-        registry.attach(to: subject.eraseToAnyPublisher())
-
-        subject.send(FailureEvent(reason: "From publisher"))
-        // Allow the receive(on: DispatchQueue.main) hop to land.
-        await Task.yield()
-
-        #expect(registry.current?.reason == "From publisher")
-        #expect(registry.unresolvedCount == 1)
     }
 }

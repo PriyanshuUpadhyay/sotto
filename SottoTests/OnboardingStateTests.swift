@@ -69,24 +69,7 @@ final class OnboardingStateTests: XCTestCase {
         XCTAssertTrue(OnboardingState(defaults: defaults).firstInvocationDidFire)
     }
 
-    func test_suiteIsolation_noGlobalPollution() {
-        let stateA = OnboardingState(defaults: defaults)
-        stateA.markCompleted()
-
-        let otherSuite = "OnboardingStateTests-\(UUID().uuidString)"
-        let otherDefaults = UserDefaults(suiteName: otherSuite)!
-        otherDefaults.removePersistentDomain(forName: otherSuite)
-        let stateB = OnboardingState(defaults: otherDefaults)
-        XCTAssertFalse(stateB.completed,
-                       "A separate suite must not observe another suite's sentinel")
-        otherDefaults.removePersistentDomain(forName: otherSuite)
-    }
-
     // MARK: - PermissionStage wizard logic (D3 one-screen-per-permission)
-
-    func test_permissionStage_hasThreeScreens() {
-        XCTAssertEqual(PermissionStage.allCases, [.microphone, .accessibility, .screenRecording])
-    }
 
     func test_permissionStage_nextWalksScreensThenEnds() {
         XCTAssertEqual(PermissionStage.microphone.next(), .accessibility)

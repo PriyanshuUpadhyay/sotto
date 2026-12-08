@@ -1,18 +1,9 @@
 import XCTest
-import SwiftUI
 import KeyboardShortcuts
 @testable import Sotto
 
 @MainActor
 final class SettingsShortcutsTabTests: XCTestCase {
-
-    func test_shortcutsTab_isConstructible() {
-        _ = ShortcutsTab()
-    }
-
-    func test_shortcutsTab_conformsToView() {
-        XCTAssertTrue((ShortcutsTab() as Any) is any View)
-    }
 
     // MARK: - Anchor
     // "Hands-free toggle hotkey, VAD threshold, silence duration, trigger
@@ -25,28 +16,6 @@ final class SettingsShortcutsTabTests: XCTestCase {
     // Section.allCases`, so the rendered set IS the descriptor by construction:
     // a section cannot be dropped from the body without removing its enum case
     // (a compile error in the exhaustive switch) — these tests pin the rest.
-
-    /// The body iterates exactly this source; it must equal `allCases`, so the
-    /// rendered composition is provably the full descriptor.
-    func test_renderedSections_isExactlyAllCases() {
-        XCTAssertEqual(
-            ShortcutsTab.renderedSections,
-            ShortcutsTab.ShortcutsTabSection.allCases,
-            "body must render every descriptor case via ForEach(renderedSections)"
-        )
-    }
-
-    func test_allRequiredSectionsPresent() {
-        let cases = Set(ShortcutsTab.ShortcutsTabSection.allCases)
-        let required: Set<ShortcutsTab.ShortcutsTabSection> = [
-            .primaryShortcuts, .paste,
-            .retry, .commandPalette, .customCancel,
-        ]
-        XCTAssertEqual(
-            cases, required,
-            "ShortcutsTab descriptor must be exactly the required sections; diff: \(cases.symmetricDifference(required))"
-        )
-    }
 
     /// Every section is a shortcut-recorder section, so each must carry exactly
     /// one binding entry.

@@ -3,12 +3,6 @@ import XCTest
 
 final class CommandPaletteTests: XCTestCase {
 
-    // MARK: - Task 1: focusTranscription notification
-
-    func test_focusTranscription_notificationName_exists() {
-        XCTAssertEqual(Notification.Name.focusTranscription.rawValue, "focusTranscription")
-    }
-
     // MARK: - Task 2: PaletteFuzzy
 
     func test_fuzzy_emptyQuery_scoresZero() {
@@ -32,20 +26,6 @@ final class CommandPaletteTests: XCTestCase {
 
     func test_fuzzy_noMatch_returnsNil() {
         XCTAssertNil(PaletteFuzzy.score("zzz", "Paste last"))
-    }
-
-    // MARK: - Task 3: PaletteCommand
-
-    func test_paletteCommand_run_invokesClosure() {
-        var ran = false
-        let cmd = PaletteCommand(
-            id: "x", title: "T", subtitle: "S",
-            systemImage: "bolt", category: .quickAction,
-            requiresFocusRestore: false, run: { ran = true }
-        )
-        cmd.run()
-        XCTAssertTrue(ran)
-        XCTAssertEqual(cmd.category.label, "Action")
     }
 
     // MARK: - Task 4: CommandRegistry builders

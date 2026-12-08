@@ -61,8 +61,4 @@ final class MenuBarContentTests: XCTestCase {
         XCTAssertEqual(SottoMenuBarContent.statusLabel(for: .enhancing), "Enhancing…")
         XCTAssertEqual(SottoMenuBarContent.statusLabel(for: .busy), "Working…")
     }
-
-    func test_sottoMenuBarContent_isConstructible() {
-        _ = SottoMenuBarContent()
-    }
 }

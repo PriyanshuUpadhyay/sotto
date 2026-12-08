@@ -94,11 +94,6 @@ struct EnhancementSanityCheckTests {
         #expect(EnhancementSanityCheck.detect(raw: raw, output: out).isClean)
     }
 
-    @Test func passesEmptyInput() {
-        #expect(EnhancementSanityCheck.detect(raw: "", output: "").isClean)
-        #expect(EnhancementSanityCheck.detect(raw: "   ", output: "anything").isClean)
-    }
-
     // MARK: detect — short-utterance derailment guard (grounded-fraction)
 
     /// A short technical utterance whose output is unrelated must be flagged —

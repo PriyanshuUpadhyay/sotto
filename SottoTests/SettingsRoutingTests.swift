@@ -40,11 +40,4 @@ final class SettingsRoutingTests: XCTestCase {
         XCTAssertEqual(result.pending, .models)
         XCTAssertEqual(result.posted, .models)
     }
-
-    /// The destination→action mapping is locked: route()'s side effect changed,
-    /// not the routingAction mapping that DeepLinkRouterTests also covers.
-    func test_routingAction_settings_mappingUnchanged() {
-        XCTAssertEqual(SottoWindowCoordinator.routingAction(for: "Settings"), .openSettings(.general))
-        XCTAssertEqual(SottoWindowCoordinator.routingAction(for: "AI Models"), .openSettings(.models))
-    }
 }

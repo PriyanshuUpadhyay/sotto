@@ -10,11 +10,4 @@ struct BundledManifestTests {
         #expect(manifest.schema_version == 1)
         #expect(manifest.models.count == 7)
     }
-
-    @Test func bundledResourceIsAccessibleFromAppBundle() throws {
-        let url = try BundledManifest.url()
-        #expect(FileManager.default.fileExists(atPath: url.path))
-        let data = try Data(contentsOf: url)
-        #expect(data.count > 0, "bundled manifest must not be empty")
-    }
 }

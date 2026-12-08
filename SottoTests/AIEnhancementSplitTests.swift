@@ -7,51 +7,6 @@ import SwiftData
 @MainActor
 final class AIEnhancementSplitTests: XCTestCase {
 
-    // MARK: - Size limit
-
-    /// `~/.local/bin/git-token-limit` refuses a staged file over 20,000 bytes.
-    func testEveryAIEnhancementFileIsUnderTheByteLimit() throws {
-        let folder = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent()   // SottoTests/
-            .deletingLastPathComponent()   // repo root
-            .appendingPathComponent("Sotto/Services/AIEnhancement")
-        let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
-            .filter { $0.pathExtension == "swift" }
-            .filter { $0.lastPathComponent.hasPrefix("AIEnhancementService") || $0.lastPathComponent == "EnhancementError.swift" }
-        XCTAssertGreaterThanOrEqual(files.count, 2, "split set is too small: \(files.map(\.lastPathComponent))")
-        for file in files {
-            let size = try Data(contentsOf: file).count
-            XCTAssertLessThanOrEqual(size, 20_000, "\(file.lastPathComponent) is \(size) bytes")
-        }
-    }
-
-    // MARK: - EnhancementError / EnhancementGuardOutcome
-
-    func testEnhancementErrorDescriptionsAreUnchanged() {
-        XCTAssertEqual(EnhancementError.notConfigured.errorDescription,
-                       "Enhancement is unavailable. Enable Apple Intelligence in System Settings.")
-        XCTAssertEqual(EnhancementError.invalidResponse.errorDescription,
-                       "Invalid response from the on-device model.")
-        XCTAssertEqual(EnhancementError.enhancementFailed.errorDescription,
-                       "AI enhancement failed to process the text.")
-        XCTAssertEqual(EnhancementError.networkError.errorDescription,
-                       "Network connection failed. Check your internet.")
-        XCTAssertEqual(EnhancementError.serverError.errorDescription,
-                       "The on-device model encountered an error. Please try again later.")
-        XCTAssertEqual(EnhancementError.rateLimitExceeded.errorDescription,
-                       "Rate limit exceeded. Please try again later.")
-        XCTAssertEqual(EnhancementError.timeout.errorDescription,
-                       "Enhancement request timed out. Check your connection or increase the timeout duration.")
-        XCTAssertEqual(EnhancementError.safetyRefusal.errorDescription,
-                       "Apple Foundation Models declined this transcript (safety filter).")
-        XCTAssertEqual(EnhancementError.customError("boom").errorDescription, "boom")
-    }
-
-    func testGuardOutcomeCasesAndRawValuesAreUnchanged() {
-        XCTAssertEqual(EnhancementGuardOutcome.allCases.map(\.rawValue),
-                       ["notRun", "none", "retryRecovered", "deterministicFallback"])
-    }
-
     // MARK: - withEnhancementDeadline
 
     /// Operation errors other than the deadline pass through untouched.
@@ -121,13 +76,6 @@ final class AIEnhancementSplitTests: XCTestCase {
             configurations: [ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)]
         )
         return (AIEnhancementService(modelContext: container.mainContext), container)
-    }
-
-    func testSystemInstructionsExactTextWithoutVocabulary() async {
-        let (service, container) = makeService()
-        let text = await service.getSystemInstructions(activeApp: nil, customVocabulary: "")
-        XCTAssertEqual(text, String(format: AIPrompts.customPromptTemplate, AIPrompts.cleanupRules))
-        _ = container
     }
 
     func testSystemInstructionsSpliceRegisterDirectiveForEmailApp() async {

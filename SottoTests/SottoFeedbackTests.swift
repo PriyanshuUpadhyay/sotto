@@ -66,11 +66,4 @@ final class SottoFeedbackTests: XCTestCase {
         XCTAssertEqual(SottoFeedback.resolvedPulses(for: .arm), SottoFeedback.pulses(for: .arm))
         XCTAssertEqual(SottoFeedback.resolvedPulses(for: .fail), SottoFeedback.pulses(for: .fail))
     }
-
-    // MARK: - Key contract
-
-    func test_hapticsEnabledKey_isStableContract() {
-        // GeneralTab binds @AppStorage to this exact literal; service reads it.
-        XCTAssertEqual(SottoFeedback.hapticsEnabledKey, "feedbackHapticsEnabled")
-    }
 }

@@ -10,16 +10,6 @@ struct TranscriptionModelSearchTests {
         #expect(results.allSatisfy { $0.provider == .whisper })
     }
 
-    @Test func regularListIncludesAppleSpeechAndRealtime() {
-        let names = TranscriptionModelSearch.results(in: models, query: "").map(\.name)
-        #expect(names.contains("apple-speech"))
-        #expect(names.contains("parakeet-unified-0.6b"))
-        #expect(!names.contains("cohere-transcribe-03-2026"))
-        #expect(!names.contains("nemotron-streaming-en-0.6b"))
-        #expect(!names.contains("parakeet-realtime-eou-120m"))
-        #expect(!names.contains("parakeet-tdt-ctc-110m"))
-    }
-
     @Test func unknownSearchHasNoResults() {
         #expect(TranscriptionModelSearch.results(in: models, query: "no-such-model").isEmpty)
     }

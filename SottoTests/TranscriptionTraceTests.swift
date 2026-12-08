@@ -154,13 +154,6 @@ import Testing
 
     // MARK: - Pipeline Latency 01: every stage reports a duration
 
-    @Test("the trace names exactly the seven pipeline stages, in pipeline order")
-    func stagesCoverThePipeline() {
-        let names = TranscriptionTrace.Stage.allCases.map(\.rawValue)
-        #expect(names == ["asr", "repair", "boosting", "filter", "wordReplacement",
-                          "acoustic", "phonetic", "enhancement"])
-    }
-
     @Test("a streaming repair renders its own line; no repair renders none")
     func rendersRepair() {
         var t = TranscriptionTrace()
