@@ -14,6 +14,8 @@ enum TranscriptionTier: String, CaseIterable, Identifiable, Hashable {
     case multilingual
     case accurate
 
+    nonisolated static let cohereNanoModelId = "cohere-transcribe-2.0-nano"
+
     var id: String { rawValue }
 
     /// Reverse of `modelId`, derived by scanning `allCases` so it can never
@@ -36,7 +38,7 @@ enum TranscriptionTier: String, CaseIterable, Identifiable, Hashable {
         case .balanced: return "ggml-large-v3-turbo-q5_0"
         case .best:     return "ggml-large-v3-turbo"
         case .multilingual: return "parakeet-tdt-0.6b-v3"
-        case .accurate: return "cohere-transcribe-2.0-nano"
+        case .accurate: return Self.cohereNanoModelId
         }
     }
 

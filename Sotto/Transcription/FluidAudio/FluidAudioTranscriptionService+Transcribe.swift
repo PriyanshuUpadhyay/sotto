@@ -137,7 +137,7 @@ extension FluidAudioTranscriptionService {
     }
 
     static func cohereLanguage(for selectedLanguage: String?) -> CohereAsrConfig.Language? {
-        selectedLanguage == "en" ? .english : nil
+        CohereAsrConfig.Language(rawValue: LanguageDictionary.cohereLanguageCode(for: selectedLanguage))
     }
 
     /// Load (and cache) the Cohere CoreML encoder/decoder/vocab from the

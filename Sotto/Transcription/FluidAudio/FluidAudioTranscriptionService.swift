@@ -40,7 +40,7 @@ actor FluidAudioTranscriptionService: TranscriptionService {
     // of other families stays unconditional (always correct/idempotent) —
     // only the final assignment is gated.
     var familySwitchGeneration = 0
-    // Cohere Transcribe (experimental, batch-only): loaded via CoherePipeline,
+    // Cohere Transcribe 2 Nano (batch-only): loaded via CoherePipeline,
     // which has no manager type. Models + pipeline are cached across dictations.
     var cohereModels: CoherePipeline.LoadedModels?
     var coherePipeline: CoherePipeline?

@@ -25,21 +25,13 @@ struct LanguageSelectionView: View {
         NotificationCenter.default.post(name: .AppSettingsDidChange, object: nil)
     }
 
-    // Function to check if current model is multilingual
-    private func isMultilingualModel() -> Bool {
-        guard let currentModel = transcriptionModelManager.currentTranscriptionModel else {
-            return false
-        }
-        return currentModel.supportedLanguages.count > 1
-    }
-
     private func languageSelectionDisabled() -> Bool {
         guard let model = transcriptionModelManager.currentTranscriptionModel else { return false }
         return Self.languageSelectionDisabled(for: model)
     }
 
     static func languageSelectionDisabled(for model: any TranscriptionModel) -> Bool {
-        model.provider == .fluidAudio && model.supportedLanguages.count > 1 && !isCohereModel(model)
+        model.provider == .fluidAudio && model.isMultilingualModel && !isCohereModel(model)
     }
 
     private static func isCohereModel(_ model: any TranscriptionModel) -> Bool {
@@ -50,7 +42,7 @@ struct LanguageSelectionView: View {
         guard let model = transcriptionModelManager.currentTranscriptionModel,
               Self.isCohereModel(model) else { return $selectedLanguage }
         return Binding(
-            get: { selectedLanguage == "en" ? "en" : "auto" },
+            get: { LanguageDictionary.cohereLanguageCode(for: selectedLanguage) },
             set: { selectedLanguage = $0 }
         )
     }
@@ -107,7 +99,7 @@ struct LanguageSelectionView: View {
                                 .foregroundColor(.secondary)
                         }
                         .disabled(true)
-                    } else if isMultilingualModel() {
+                    } else if currentModel.isMultilingualModel {
                         VStack(alignment: .leading, spacing: 8) {
                             Picker("Select Language", selection: languageChoice) {
                                 ForEach(
@@ -123,6 +115,7 @@ struct LanguageSelectionView: View {
                                 updateLanguage(newValue)
                             }
                             .onAppear {
+                                // Nano displays auto for a Whisper-only choice without overwriting it.
                                 if !Self.isCohereModel(currentModel), currentModel.supportedLanguages[selectedLanguage] == nil {
                                     updateLanguage("auto")
                                 }
@@ -177,7 +170,7 @@ struct LanguageSelectionView: View {
                         .foregroundColor(.secondary)
                 }
                 .disabled(true)
-            } else if isMultilingualModel() {
+            } else if transcriptionModelManager.currentTranscriptionModel?.isMultilingualModel == true {
                 Menu {
                     ForEach(
                         getCurrentModelLanguages().sorted(by: {

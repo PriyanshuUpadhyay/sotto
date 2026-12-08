@@ -10,7 +10,7 @@ final class SettingsModelsTabTests: XCTestCase {
 
     func test_languagePickerIsAvailableForNanoButNotParakeetV3() throws {
         let models = TranscriptionModelMapper.availableModels()
-        let nano = try XCTUnwrap(models.first { $0.name == "cohere-transcribe-2.0-nano" })
+        let nano = try XCTUnwrap(models.first { $0.name == TranscriptionTier.cohereNanoModelId })
         let parakeet = try XCTUnwrap(models.first { $0.name == "parakeet-tdt-0.6b-v3" })
         XCTAssertFalse(LanguageSelectionView.languageSelectionDisabled(for: nano))
         XCTAssertTrue(LanguageSelectionView.languageSelectionDisabled(for: parakeet))

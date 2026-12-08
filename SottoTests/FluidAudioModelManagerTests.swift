@@ -27,7 +27,7 @@ import Testing
 
     @Test("only the Nano id selects the Cohere backend")
     func cohereModelRecognition() {
-        #expect(FluidAudioModelManager.isCohereModel(named: "cohere-transcribe-2.0-nano"))
+        #expect(FluidAudioModelManager.isCohereModel(named: TranscriptionTier.cohereNanoModelId))
         #expect(!FluidAudioModelManager.isCohereModel(named: "cohere-transcribe-03-2026"))
     }
 

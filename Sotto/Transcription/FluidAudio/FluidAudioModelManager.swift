@@ -63,11 +63,10 @@ class FluidAudioModelManager: ObservableObject {
     /// App-selected chunk tier for Nemotron streaming (lowest-latency variant).
     nonisolated static let nemotronStreamingChunkSize: NemotronChunkSize = .ms560
 
-    /// Cohere Transcribe is an experimental BATCH model loaded via FluidAudio's
-    /// CoherePipeline (not AsrManager/AsrModelVersion); the FluidAudio-keyed
-    /// download/cache/transcribe paths branch on this.
+    /// Cohere Transcribe 2 Nano is batch-only and uses CoherePipeline
+    /// instead of AsrManager/AsrModelVersion.
     nonisolated static func isCohereModel(named modelName: String) -> Bool {
-        modelName == "cohere-transcribe-2.0-nano"
+        modelName == TranscriptionTier.cohereNanoModelId
     }
 
     nonisolated static let parakeetUnifiedPrecision: UnifiedEncoderPrecision = .int8

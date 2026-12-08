@@ -28,8 +28,7 @@ final class FluidAudioStreamingProvider: StreamingTranscriptionProvider {
     private var isTranscribing = false
     private var lastTranscribedSampleCount = 0
     private let minNewSamples = 8000 // ~0.5s
-    // A periodic pass's own not-yet-confirmed tail, normalized the same way
-    // transcribeRemainingAudio()'s result is — reused by commit() instead of
+    // A periodic pass's own not-yet-confirmed tail — reused by commit() instead of
     // paying for another decode of audio that pass already covered
     // (commit() cancels+awaits the periodic task, so a pass that was
     // uninterruptibly mid-decode still finishes and produces this). The two
