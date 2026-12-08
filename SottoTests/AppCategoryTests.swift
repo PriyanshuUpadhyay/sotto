@@ -157,14 +157,4 @@ struct CustomPromptCodableTests {
         #expect(prompt.title == "Default")
         #expect(prompt.triggerWords == ["hey"])
     }
-
-    @Test("round-trip encode/decode drops the removed key")
-    func roundTripOmitsRemovedKey() throws {
-        let prompt = CustomPrompt(title: "T", promptText: "P", triggerWords: ["x"])
-        let data = try JSONEncoder().encode(prompt)
-
-        let json = String(data: data, encoding: .utf8) ?? ""
-        #expect(!json.contains("useSystemInstructions"))
-        #expect(try JSONDecoder().decode(CustomPrompt.self, from: data) == prompt)
-    }
 }

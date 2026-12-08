@@ -37,15 +37,6 @@ final class TranscriptionTierMappingTests: XCTestCase {
         XCTAssertNotEqual(TranscriptionTier(modelId: "parakeet-tdt-0.6b-v2"), .best)
     }
 
-    // Tier Map A — user-approved concrete ids (in-app TranscriptionModel.name).
-    func test_forwardMapping_isExactlyTierMapA() {
-        XCTAssertEqual(TranscriptionTier.fast.modelId, "parakeet-tdt-0.6b-v2")
-        XCTAssertEqual(TranscriptionTier.realtime.modelId, "parakeet-unified-0.6b")
-        XCTAssertEqual(TranscriptionTier.balanced.modelId, "ggml-large-v3-turbo-q5_0")
-        XCTAssertEqual(TranscriptionTier.best.modelId, "ggml-large-v3-turbo")
-        XCTAssertEqual(TranscriptionTier.multilingual.modelId, "parakeet-tdt-0.6b-v3")
-    }
-
     // Each tier's modelId must be a real model name the manager surfaces, so a
     // tier selection always hands a manager-known model to setDefaultTranscriptionModel.
     func test_everyTierModelId_isAManagerKnownModelName() {

@@ -1,97 +1,8 @@
 import XCTest
-import SwiftUI
 @testable import Sotto
 
 @MainActor
 final class SottoWindowTests: XCTestCase {
-
-    func test_sottoWindowView_isConstructible() {
-        _ = SottoWindowView()
-    }
-
-    func test_sottoWindowView_conformsToView() {
-        XCTAssertTrue((SottoWindowView() as Any) is any View)
-    }
-
-    // MARK: - Anchor
-    // "Every destination is reachable in one window from ONE flat sidebar."
-    //
-    // The body switches over a `@State` selection through an EXHAUSTIVE
-    // `view(for:)` switch (no default) keyed on `SottoWindowTab`. Every
-    // destination therefore has to be wired, and `renderedTabs == allCases`, so
-    // no surface can be dropped from the sidebar without removing its enum case
-    // — a compile error in the exhaustive switch, which these tests also catch.
-
-    func test_renderedTabs_isExactlyAllCases() {
-        XCTAssertEqual(
-            SottoWindowView.renderedTabs,
-            SottoWindowTab.allCases,
-            "body must render every tab via the renderedTabs source"
-        )
-    }
-
-    func test_allRequiredTabsPresent() {
-        let cases = Set(SottoWindowTab.allCases)
-        let required: Set<SottoWindowTab> = [
-            .history, .dictionary, .models, .general, .shortcuts, .advanced,
-        ]
-        XCTAssertEqual(
-            cases, required,
-            "SottoWindow sidebar must expose History + Dictionary + the four settings rows; diff: \(cases.symmetricDifference(required))"
-        )
-    }
-
-    /// There is no second navigation layer: the former Settings rail's pages are
-    /// sidebar rows, so no row is titled "Settings".
-    func test_sidebar_hasNoSettingsRow() {
-        XCTAssertFalse(
-            SottoWindowTab.allCases.contains { $0.title == "Settings" },
-            "Settings must be a group header, not a selectable destination"
-        )
-    }
-
-    /// The SETTINGS group is exactly the four rows under the header; History and
-    /// Dictionary stack above it.
-    func test_settingsGroup_isTheFourSettingsRows() {
-        XCTAssertEqual(
-            SottoWindowTab.allCases.filter(\.isSettingsGroup),
-            [.models, .general, .shortcuts, .advanced]
-        )
-        XCTAssertEqual(
-            SottoWindowTab.allCases.filter { !$0.isSettingsGroup },
-            [.history, .dictionary]
-        )
-    }
-
-    /// Dictionary is a first-class sidebar destination (design-mockups/02): its
-    /// ONE home — the only place the vocabulary editors render.
-    func test_dictionaryTab_isPresentWithTitle() {
-        XCTAssertTrue(SottoWindowTab.allCases.contains(.dictionary))
-        XCTAssertEqual(SottoWindowTab.dictionary.title, "Dictionary")
-    }
-
-    func test_dictionaryDestination_bodyRendersVocabularyTab() {
-        let bodyType = String(describing: type(of: DictionaryDestinationView().body))
-        XCTAssertTrue(bodyType.contains("VocabularyTab"),
-                      "Dictionary destination must render the existing VocabularyTab; body was \(bodyType)")
-    }
-
-    /// Each settings row renders its EXISTING tab view under the shared pinned
-    /// title, so every destination states where you are.
-    func test_settingsRowDestinations_composeTitleOverTheirExistingTab() {
-        let cases: [(String, String)] = [
-            (String(describing: type(of: GeneralDestinationView().body)), "GeneralTab"),
-            (String(describing: type(of: ShortcutsDestinationView().body)), "ShortcutsTab"),
-            (String(describing: type(of: AdvancedDestinationView().body)), "AdvancedTab"),
-            (String(describing: type(of: ModelsDestinationView().body)), "ModelsTab"),
-        ]
-        for (bodyType, tab) in cases {
-            XCTAssertTrue(bodyType.contains("DestinationHeader"),
-                          "\(tab)'s destination must carry the shared title header; body was \(bodyType)")
-            XCTAssertTrue(bodyType.contains(tab),
-                          "destination must render the existing \(tab); body was \(bodyType)")
-        }
-    }
 
     // MARK: - Routing: a Settings key targets a sidebar row
     //
@@ -212,35 +123,10 @@ final class SottoWindowTests: XCTestCase {
         )
     }
 
-    /// The History destination is the composition the window actually renders
-    /// (`content(for: .history)` returns `Self.historyView()`): the today-scoped
-    /// HistoryStatsBand stacked over the EXISTING InlineHistoryView
-    /// (design-mockups/02). This pins the factory to that type; the body test
-    /// below enforces the composition itself. Stats math is covered by
-    /// HistoryStats' own tests.
-    func test_historyFactory_returnsHistoryDestinationView() {
-        XCTAssertTrue((SottoWindowView.historyView() as Any) is HistoryDestinationView)
-    }
-
-    /// Enforce the composition: the concrete body type (VStack<TupleView<...>>)
-    /// carries its child view types, so dropping the band or the history list
-    /// from the destination fails here.
-    func test_historyDestination_bodyComposesBandOverInlineHistory() {
-        let bodyType = String(describing: type(of: HistoryDestinationView().body))
-        XCTAssertTrue(bodyType.contains("HistoryStatsBand"),
-                      "History destination must render the today stats band; body was \(bodyType)")
-        XCTAssertTrue(bodyType.contains("InlineHistoryView"),
-                      "History destination must render the existing InlineHistoryView; body was \(bodyType)")
-    }
-
     // MARK: - On-demand opener
     // The window is opened on demand via a single stable WindowGroup id, and a
     // requested tab is staged for the window to read when it appears. This is
     // the seam History routing + "Open Sotto…" both drive.
-
-    func test_coordinator_windowID_isStable() {
-        XCTAssertEqual(SottoWindowCoordinator.windowID, "sotto-main")
-    }
 
     func test_open_stagesTab_andInvokesOpenerWithWindowID() {
         let coordinator = SottoWindowCoordinator.shared

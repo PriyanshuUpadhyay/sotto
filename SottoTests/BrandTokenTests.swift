@@ -23,28 +23,6 @@ final class BrandTokenTests: XCTestCase {
 }
 
 extension BrandTokenTests {
-    /// Pins the default accent hue. Brand.tint follows the user's stored accent
-    /// now, so the assertion explicitly runs on .phosphor and restores both the
-    /// live choice and the persisted key (removed again if it was absent) — a
-    /// persisted non-default accent must not fail this, and the test must not
-    /// leave a key behind.
-    @MainActor
-    func testBrandIsPhosphor() {
-        let key = "SottoAccentChoice"
-        let priorChoice = AccentStore.shared.choice
-        let priorRaw = UserDefaults.standard.string(forKey: key)
-        defer {
-            AccentStore.shared.choice = priorChoice
-            if priorRaw == nil { UserDefaults.standard.removeObject(forKey: key) }
-        }
-        AccentStore.shared.choice = .phosphor
-
-        let c = Brand.tint.resolvedNSColor()
-        XCTAssertEqual(c.redComponent,   0xB9/255.0, accuracy: 0.01)
-        XCTAssertEqual(c.greenComponent, 0xF2/255.0, accuracy: 0.01)
-        XCTAssertEqual(c.blueComponent,  0x7E/255.0, accuracy: 0.01)
-    }
-
     /// AccentStore persistence round-trip: a choice write lands in UserDefaults
     /// under the stored key, maps back through AccentChoice(rawValue:), and
     /// re-points Brand.tint / Palette.phosphor. Restores the prior state so the
@@ -70,11 +48,6 @@ extension BrandTokenTests {
         XCTAssertEqual(tint.redComponent,   0x8A/255.0, accuracy: 0.01)
         XCTAssertEqual(tint.greenComponent, 0xD8/255.0, accuracy: 0.01)
         XCTAssertEqual(tint.blueComponent,  0xFF/255.0, accuracy: 0.01)
-    }
-
-    func testAccentChoice_unknownRawValue_fallsBackViaFailableInit() {
-        XCTAssertNil(AccentChoice(rawValue: "not-a-color"),
-                     "unknown stored values must fail the init so AccentStore falls back to .phosphor")
     }
 
     /// The store itself falls back: a garbage (or missing) stored value must

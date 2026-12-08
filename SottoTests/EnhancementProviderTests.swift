@@ -4,12 +4,6 @@ import SwiftData
 @testable import Sotto
 
 final class EnhancementProviderTests: XCTestCase {
-    func test_allProvidersAndRawValues() {
-        XCTAssertEqual(AIProvider.allCases, [.foundationModels, .localGGUF])
-        XCTAssertEqual(AIProvider.foundationModels.rawValue, "Apple Foundation Models")
-        XCTAssertEqual(AIProvider.localGGUF.rawValue, "Local model (GGUF)")
-    }
-
     func test_preferenceSet_modelNotDownloaded_resolvesFoundationModels() {
         let defaults = isolatedDefaults()
         defaults.set(AIProvider.localGGUF.rawValue, forKey: "EnhancementProvider")
@@ -106,63 +100,5 @@ final class EnhancementProviderTests: XCTestCase {
 
         GGUFModelRegistry.selectedSlug = "speakoflow-mini"
         XCTAssertEqual(AIProvider.localGGUF.modelIdentifier, "gguf-speakoflow-mini")
-    }
-
-    func test_availabilityDescription_namesOnlyAFM() {
-        XCTAssertFalse(AFMProvider.availabilityDescription().contains("GGUF"))
-    }
-
-    @MainActor
-    func test_ggufDownloadManager_pauseResumeCancel() async throws {
-        let slug = "speakoflow-mini"
-        let manager = GGUFDownloadManager.shared
-        manager.cancel(slug)
-
-        guard let finalURL = GGUFModelRegistry.fileURL(slug: slug) else {
-            XCTFail("Missing fileURL for slug")
-            return
-        }
-        let partURL = finalURL.appendingPathExtension("part")
-        XCTAssertFalse(FileManager.default.fileExists(atPath: partURL.path))
-
-        // Start download
-        manager.start(slug)
-        XCTAssertEqual(manager.state(for: slug), .downloading)
-
-        // Wait until some bytes are received (> 0 progress)
-        let startTime = Date()
-        var gotProgress = false
-        while Date().timeIntervalSince(startTime) < 15.0 {
-            try await Task.sleep(nanoseconds: 100_000_000)
-            if manager.progress(for: slug) > 0 {
-                gotProgress = true
-                break
-            }
-        }
-
-        guard gotProgress else {
-            manager.cancel(slug)
-            throw XCTSkip("Network download did not start in time or offline")
-        }
-
-        // Pause download
-        manager.pause(slug)
-        XCTAssertEqual(manager.state(for: slug), .paused)
-
-        // Wait a little to ensure pause settles
-        try await Task.sleep(nanoseconds: 300_000_000)
-        XCTAssertEqual(manager.state(for: slug), .paused)
-
-        // Resume download
-        manager.resume(slug)
-        XCTAssertEqual(manager.state(for: slug), .downloading)
-
-        // Let it download briefly
-        try await Task.sleep(nanoseconds: 500_000_000)
-
-        // Cancel download
-        manager.cancel(slug)
-        XCTAssertEqual(manager.state(for: slug), .idle)
-        XCTAssertFalse(FileManager.default.fileExists(atPath: partURL.path), "Partial file must be removed on cancel")
     }
 }

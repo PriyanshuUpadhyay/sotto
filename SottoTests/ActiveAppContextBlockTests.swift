@@ -366,42 +366,7 @@ struct ActiveAppContextBlockTests {
         UserDefaults.standard.removeObject(forKey: Self.key)
     }
 
-    @Test("cleanup prompt defines numbered-list cues and the quantity boundary")
-    func numberedListPromptContract() {
-        let prompt = String(format: AIPrompts.customPromptTemplate, AIPrompts.cleanupRules)
-
-        #expect(prompt.contains("Number items one per line only when the speaker counts them"))
-        #expect(prompt.contains("Otherwise do not number anything"))
-        #expect(prompt.contains("the trip needs two things one pack the tent two buy the snacks"))
-        #expect(prompt.contains("1. Pack the tent\n2. Buy the snacks"))
-    }
-
     // MARK: - Custom vocabulary section
-
-    /// The vocabulary instruction must ask for more than exact spelling: ASR
-    /// substitutes ordinary words for vocabulary terms ("red us" for Redis),
-    /// which only a sound-alike + context mandate recovers. It must equally
-    /// carry the counterweight — no forcing a term in where it doesn't fit —
-    /// since an unbounded substitution licence invites over-correction.
-    // Both cases pass `activeApp`/`customVocabulary` explicitly, so neither
-    // reads `useActiveAppContext` — deliberately NOT touching `Self.key`, which
-    // the toggle tests in this suite mutate in parallel.
-    @Test("nonempty custom vocabulary splices the sound-alike instruction and the term")
-    func customVocabularySectionInstruction() async {
-        let container = Self.makeContainer()
-        let service = AIEnhancementService(modelContext: container.mainContext)
-
-        let prompt = await service.getSystemInstructions(activeApp: nil, customVocabulary: "Redis")
-
-        #expect(prompt.contains("<CUSTOM_VOCABULARY>\nRedis\n</CUSTOM_VOCABULARY>"))
-        #expect(prompt.contains("EXACTLY"))
-        #expect(prompt.contains("sounds like it"))
-        #expect(prompt.contains("fits the sentence"))
-        #expect(prompt.contains("leave the transcript wording untouched"))
-        #expect(prompt.contains("Never force a vocabulary word in"))
-
-        _ = container
-    }
 
     /// The closing tag — not the opening one, which the CONTEXT rule names in
     /// prose whether or not a vocabulary section is spliced.

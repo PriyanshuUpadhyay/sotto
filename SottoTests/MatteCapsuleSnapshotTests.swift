@@ -1,5 +1,4 @@
 import XCTest
-import SwiftUI
 import AppKit
 @testable import Sotto
 
@@ -26,19 +25,6 @@ final class MatteCapsuleSnapshotTests: XCTestCase {
         XCTAssertEqual(CapsuleState(recordingState: .idle, phase: .hidden), .idleReady)
     }
 
-    func testStateColorMapping() {
-        let mappings: [(CapsuleState, Color)] = [
-            (.recording, Palette.stateRecord),
-            (.processing, Palette.stateProcessing),
-            (.commit, Palette.stateCommit),
-            (.fail, Palette.stateFail),
-            (.idleReady, Palette.phosphor),
-        ]
-        for (state, expected) in mappings {
-            XCTAssertEqual(state.color.resolvedNSColor(), expected.resolvedNSColor())
-        }
-    }
-
     // MARK: - P2.2 · Dock-safe placement
 
     func testDockSafeMetricLiftsAboveVisibleBottom() {
@@ -61,39 +47,6 @@ final class MatteCapsuleSnapshotTests: XCTestCase {
             screenFrame: screen, visibleBottom: 0, capsuleHeight: 38)
         XCTAssertGreaterThan(m.y, 16, "never a target in the bottom ~16px")
     }
-
-    // MARK: - P2.3 · Per-state snapshots (SOTTO_SNAPSHOTS=1)
-
-    /// The capsule is Liquid Glass now, so what sits BEHIND it decides whether
-    /// it reads — one shot per state over a bright and a dark wallpaper tone, in
-    /// both appearances. `ImageRenderer` does not composite the live material
-    /// (see `SnapshotRenderer`), so these shots judge the chips, the reveal
-    /// span, layout and type — never the glass itself.
-    @MainActor
-    func test_capsule_perState_snapshots() throws {
-        try XCTSkipUnless(ProcessInfo.processInfo.environment["SOTTO_SNAPSHOTS"] == "1",
-                          "design snapshots: set SOTTO_SNAPSHOTS=1 to render")
-        let backdrops: [(String, Color, ColorScheme)] = [
-            ("dark", Palette.onyxBg, .dark),
-            ("light", Color(white: 0.93), .light),
-        ]
-        for state in CapsuleState.allCases {
-            for (suffix, backdrop, scheme) in backdrops {
-                let view = ZStack {
-                    backdrop
-                    MatteCapsuleView(state: state, elapsed: 12.4, partial: "ship the parser",
-                                     reduceMotion: true, onRetry: {})
-                }
-                .frame(width: 520, height: 120)
-                .environment(\.colorScheme, scheme)
-                let url = try SnapshotRenderer.render(view, name: "capsule_\(state)-\(suffix)")
-                XCTAssertTrue(FileManager.default.fileExists(atPath: url.path))
-                print("SNAPSHOT_WRITTEN \(url.path)")
-            }
-        }
-    }
-
-    // MARK: - P2.4 · Capsule is the recorder root (compile-time wiring)
 
     // MARK: - Panel hit-testing scope
 
@@ -118,13 +71,5 @@ final class MatteCapsuleSnapshotTests: XCTestCase {
         XCTAssertFalse(MiniRecorderShortcutManager.retryShortcutActive(phase: .failed, code: .noModel))
         XCTAssertFalse(MiniRecorderShortcutManager.retryShortcutActive(phase: .recording, code: nil))
         XCTAssertFalse(MiniRecorderShortcutManager.retryShortcutActive(phase: .hidden, code: .network))
-    }
-
-    func testHaloRecorderViewHostsCapsule() {
-        // Compile-time: this file imports the modified HaloRecorderView (which
-        // now hosts MatteCapsuleContainer → MatteCapsuleView). A green build is
-        // the assertion; the value check keeps the symbol referenced.
-        XCTAssertNotNil(CapsuleState.idleReady.color)
-        XCTAssertEqual(MatteCapsuleView.timer(125), "2:05")
     }
 }

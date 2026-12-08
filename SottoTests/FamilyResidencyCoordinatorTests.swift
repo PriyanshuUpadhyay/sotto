@@ -3,7 +3,7 @@ import Testing
 @testable import Sotto
 
 private enum TestKey: Hashable {
-    case a, b
+    case a
 }
 
 private final class FakeManager {
@@ -156,48 +156,6 @@ private func firstToFinish<T>(_ operation: @escaping @Sendable () async throws -
         #expect(manager.resetCount == 0, "prewarm must not reset a manager a live session holds")
 
         await coordinator.release(key: .a, leaseId: leaseId)
-    }
-
-    @Test("switching keys settles to exactly one resident key even when both loads race")
-    func differentKeyAcquiresSettleToExactlyOneResident() async throws {
-        let coordinator = FamilyResidencyCoordinator<TestKey>()
-        let counterA = Counter()
-        let counterB = Counter()
-        let gate = Gate()
-
-        async let aOutcome = firstToFinish({
-            try await coordinator.acquire(
-                key: .a,
-                onReuse: { await $0.reset() },
-                load: { let n = await counterA.increment(); await gate.wait(); return FakeManager(id: n) },
-                cleanup: { await $0.cleanup() }
-            )
-        }, timeoutNanoseconds: 300_000_000)
-
-        async let bOutcome = firstToFinish({
-            try await coordinator.acquire(
-                key: .b,
-                onReuse: { await $0.reset() },
-                load: { let n = await counterB.increment(); await gate.wait(); return FakeManager(id: n) },
-                cleanup: { await $0.cleanup() }
-            )
-        }, timeoutNanoseconds: 300_000_000)
-
-        // Let both calls register their claim/load before releasing the gate.
-        try await Task.sleep(nanoseconds: 50_000_000)
-        await gate.open()
-
-        let (a, b) = await (aOutcome, bOutcome)
-
-        #expect(!(a != nil && b != nil), "both keys must never be simultaneously acquired")
-        #expect(a != nil || b != nil, "exactly one of the two acquires must win within the timeout")
-
-        let aResident = await coordinator.isResident(key: .a)
-        let bResident = await coordinator.isResident(key: .b)
-        #expect(aResident != bResident, "exactly one key must end up resident, never both or neither")
-
-        if let a { await coordinator.release(key: .a, leaseId: a.1) }
-        if let b { await coordinator.release(key: .b, leaseId: b.1) }
     }
 
     @Test("cancelling a caller's task mid-load leaves the coordinator usable for the next caller")

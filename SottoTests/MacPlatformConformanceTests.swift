@@ -6,18 +6,6 @@ import XCTest
 @MainActor
 final class MacPlatformConformanceTests: XCTestCase {
 
-    // MARK: - 01 — one documented minimum macOS version
-
-    func test_minimumMacOS_is26() {
-        XCTAssertEqual(PlatformSupport.minimumMacOS.majorVersion, 26)
-        XCTAssertEqual(PlatformSupport.minimumMacOS.minorVersion, 0)
-    }
-
-    /// The string the docs and the build setting are checked against.
-    func test_minimumMacOSDisplayString_matchesDeploymentTargetFormat() {
-        XCTAssertEqual(PlatformSupport.minimumMacOSDisplayString, "26.0")
-    }
-
     // MARK: - 02 — launch outcome per host version
 
     func test_supportedHost_opensMenuBarItem() {

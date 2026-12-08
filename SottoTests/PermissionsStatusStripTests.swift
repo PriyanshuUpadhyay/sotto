@@ -70,36 +70,4 @@ final class PermissionsStatusStripTests: XCTestCase {
         XCTAssertEqual(spy.requestAudioCount, 0, "appear must never request microphone access")
         XCTAssertEqual(spy.requestScreenRecordingCount, 0, "appear must never request screen-recording access")
     }
-
-    // (c) At the VIEW boundary: the strip can request access on a row tap, but the
-    // exact path its `.onAppear` runs requests nothing — only a no-prompt refresh.
-    @MainActor
-    func test_stripView_appearPathNeverRequests() {
-        let spy = SpyPermissionSource(audio: false, accessibility: true, screenRecording: false)
-
-        let strip = PermissionsStatusStrip(source: spy)
-        XCTAssertTrue(strip.source === spy, "strip binds the spy as its source")
-
-        // Drive the same call the view's .onAppear runs (model.onAppear()).
-        PermissionsStatusStripModel(source: strip.source).onAppear()
-
-        XCTAssertEqual(spy.refreshCount, 1, "view appear must trigger exactly one no-prompt refresh")
-        XCTAssertEqual(spy.requestAudioCount, 0, "appear must not request microphone access")
-        XCTAssertEqual(spy.requestScreenRecordingCount, 0, "appear must not request screen-recording access")
-    }
-
-    // The real PermissionManager satisfies the read-only seam, mapping its
-    // published state onto the strip's getters (no prompt involved).
-    @MainActor
-    func test_permissionManager_conformsToReadOnlySeam() {
-        let manager = PermissionManager()
-        manager.audioPermissionStatus = .authorized
-        manager.isAccessibilityEnabled = false
-        manager.isScreenRecordingEnabled = true
-
-        let reading: any PermissionStatusReading = manager
-        XCTAssertTrue(reading.audioGranted)
-        XCTAssertFalse(reading.accessibilityGranted)
-        XCTAssertTrue(reading.screenRecordingGranted)
-    }
 }

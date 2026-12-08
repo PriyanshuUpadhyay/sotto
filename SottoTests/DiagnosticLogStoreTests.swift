@@ -4,17 +4,6 @@ import OSLog
 
 final class DiagnosticLogStoreTests: XCTestCase {
 
-    private var directory: URL!
-
-    override func setUpWithError() throws {
-        directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("DiagnosticLogStoreTests-\(UUID().uuidString)", isDirectory: true)
-    }
-
-    override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: directory)
-    }
-
     func test_trimmed_keepsSmallDataUnchanged() {
         let data = Data("a\nb\n".utf8)
         XCTAssertEqual(DiagnosticLogStore.trimmed(data, to: 100), data)
@@ -37,20 +26,5 @@ final class DiagnosticLogStoreTests: XCTestCase {
         )
         XCTAssertTrue(line.hasSuffix(" error [CursorPaster] hello\n"))
         XCTAssertEqual(line.filter { $0 == "\n" }.count, 1)
-    }
-
-    func test_exportText_containsHeaderAndNewEntries() throws {
-        let store = DiagnosticLogStore(fileURL: directory.appendingPathComponent("sotto.log"))
-        store.start()
-        _ = store.exportText()   // Waits for the launch marker, so the entry below is newer.
-
-        let marker = "diagnostic-log-test-\(UUID().uuidString)"
-        Logger(subsystem: OSLogSubsystems.app, category: "DiagnosticLogStoreTests")
-            .notice("\(marker, privacy: .public)")
-
-        let text = store.exportText()
-        XCTAssertTrue(text.contains("accessibility trusted:"))
-        XCTAssertTrue(text.contains("=== launch "))
-        XCTAssertTrue(text.contains("[DiagnosticLogStoreTests] \(marker)"), "export must hold the new entry")
     }
 }

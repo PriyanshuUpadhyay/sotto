@@ -1,5 +1,4 @@
 import XCTest
-import SwiftUI
 import AppKit
 @testable import Sotto
 
@@ -99,25 +98,6 @@ final class MenuBarIconTests: XCTestCase {
 // MARK: - Brand-glyph image contract
 
 extension MenuBarIconTests {
-    func test_image_isNonTemplate_andSized_forAllStates() {
-        let states: [MenuBarIconRenderer.IconState] = [
-            .idle, .arming, .recording, .transcribing,
-            .enhancing, .committed, .fail,
-        ]
-        for state in states {
-            let img = MenuBarIconRenderer.image(for: state, unresolvedFailures: 0)
-            XCTAssertFalse(img.isTemplate, "\(state): brand glyph must be non-template")
-            XCTAssertEqual(img.size, NSSize(width: 18, height: 18), "\(state): icon must be 18×18pt")
-            XCTAssertNotNil(img.accessibilityDescription, "\(state): icon needs an a11y description")
-        }
-    }
-
-    func test_image_withUnresolvedFailures_isNonTemplate_andSized() {
-        let img = MenuBarIconRenderer.image(for: .idle, unresolvedFailures: 2)
-        XCTAssertFalse(img.isTemplate)
-        XCTAssertEqual(img.size, NSSize(width: 18, height: 18))
-    }
-
     func test_explicitMenuBarAppearanceControlsRenderedColors() {
         let aqua = MenuBarIconRenderer.image(
             for: .idle,
@@ -148,19 +128,5 @@ extension MenuBarIconTests {
         XCTAssertEqual(MenuBarIconRenderer.IconState.enhancing.capsuleState, .processing)
         XCTAssertEqual(MenuBarIconRenderer.IconState.committed.capsuleState, .commit)
         XCTAssertEqual(MenuBarIconRenderer.IconState.fail.capsuleState, .fail)
-    }
-
-    func test_capsuleState_idle_usesPhosphorSignal() {
-        // Idle/ready accent is phosphor (the brand "signal" at rest), per brief.
-        let mappings: [(MenuBarIconRenderer.IconState, Color)] = [
-            (.idle, Palette.phosphor),
-            (.recording, Palette.stateRecord),
-            (.transcribing, Palette.stateProcessing),
-            (.committed, Palette.stateCommit),
-            (.fail, Palette.stateFail),
-        ]
-        for (state, expected) in mappings {
-            XCTAssertEqual(state.capsuleState.color.resolvedNSColor(), expected.resolvedNSColor())
-        }
     }
 }

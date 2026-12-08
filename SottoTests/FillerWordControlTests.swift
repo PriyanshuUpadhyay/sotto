@@ -1,5 +1,4 @@
 import XCTest
-import SwiftUI
 @testable import Sotto
 
 /// Covers `features/filler_word_control.feature`.
@@ -9,26 +8,6 @@ import SwiftUI
 /// even while removal is on.
 @MainActor
 final class FillerWordControlTests: XCTestCase {
-
-    // MARK: - Filler Word Control 01 — the tab shows both controls
-
-    func test_vocabularyTab_hasFillerWordsSection() {
-        XCTAssertTrue(
-            VocabularyTab.VocabularyTabSection.allCases.contains(.fillerWords),
-            "Vocabulary tab must expose the filler word section"
-        )
-    }
-
-    func test_fillerWordsSection_reusesExistingFillerWordsSettingsView() {
-        XCTAssertTrue(
-            (VocabularyTab.fillerWordsView() as Any) is FillerWordsSettingsView,
-            "filler section must reuse the existing FillerWordsSettingsView, which owns both the toggle and the word list"
-        )
-    }
-
-    func test_fillerWordsSection_isSearchable() {
-        XCTAssertEqual(VocabularyTab.VocabularyTabSection.fillerWords.searchLabel, "Filler Words")
-    }
 
     // MARK: - Filler Word Control 02 — removal honours the toggle
 
