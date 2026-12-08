@@ -3,7 +3,8 @@ import Testing
 @testable import Sotto
 
 struct LegacyCohereModelMigrationTests {
-    @Test func removesLegacyCohereBundleAndSelectionWithoutTouchingNano() throws {
+    @Test(arguments: [true, false])
+    func removesOnlyOwnedLegacyCohereBundleAndClearsSelection(didDownload: Bool) throws {
         let suite = "legacy-cohere-migration-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
@@ -23,18 +24,20 @@ struct LegacyCohereModelMigrationTests {
         let legacyDownloadKey = "ParakeetModelDownloaded_\(legacyId)"
         let nanoDownloadKey = "ParakeetModelDownloaded_\(TranscriptionTier.cohereNanoModelId)"
         defaults.set(legacyId, forKey: "CurrentTranscriptionModel")
-        defaults.set(true, forKey: legacyDownloadKey)
+        if didDownload {
+            defaults.set(true, forKey: legacyDownloadKey)
+        }
         defaults.set(true, forKey: nanoDownloadKey)
 
         LegacyCohereModelMigration.run(defaults: defaults, modelsRoot: root)
 
-        #expect(!files.fileExists(atPath: legacy.path))
+        #expect(files.fileExists(atPath: legacy.path) == !didDownload)
         #expect(defaults.object(forKey: legacyDownloadKey) == nil)
         #expect(defaults.object(forKey: "CurrentTranscriptionModel") == nil)
         #expect(try Data(contentsOf: vocab) == nanoContents)
         #expect(defaults.bool(forKey: nanoDownloadKey))
 
-        try files.createDirectory(at: legacy, withIntermediateDirectories: false)
+        try files.createDirectory(at: legacy, withIntermediateDirectories: true)
         LegacyCohereModelMigration.run(defaults: defaults, modelsRoot: root)
         #expect(files.fileExists(atPath: legacy.path))
     }
