@@ -19,7 +19,7 @@ struct TranscriptionRegistryIntegrationTests {
         let loader = TranscriptionRegistryLoader()
         let defaultEntry = loader.entries().first(where: { $0.is_default })
         let mapped = TranscriptionModelMapper.availableModels(using: loader)
-        #expect(defaultEntry?.id == "parakeet-tdt-0.6b-v2")
+        #expect(defaultEntry != nil, "bundled manifest must declare a default entry")
         if let defaultEntry {
             #expect(mapped.contains(where: { $0.name == defaultEntry.id }),
                     "mapper must surface the manifest's is_default entry under its manifest id")

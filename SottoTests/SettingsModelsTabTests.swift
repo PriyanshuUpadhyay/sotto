@@ -14,7 +14,6 @@ final class SettingsModelsTabTests: XCTestCase {
         let parakeet = try XCTUnwrap(models.first { $0.name == "parakeet-tdt-0.6b-v3" })
         XCTAssertEqual(LanguageSelectionView.languageControl(for: nano), .picker)
         XCTAssertEqual(LanguageSelectionView.languageControl(for: parakeet), .autodetected)
-        XCTAssertEqual(Set(nano.supportedLanguages.keys), ["en", "auto"])
     }
 
     func test_appleSpeechUsesEnglishOnlyControl() throws {

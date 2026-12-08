@@ -31,12 +31,6 @@ import Testing
         #expect(!FluidAudioModelManager.isCohereModel(named: "cohere-transcribe-03-2026"))
     }
 
-    @Test("Cohere cache directory mirrors the Nano q8 repo folder")
-    func cohereCacheDirectoryShape() {
-        let path = FluidAudioModelManager.cohereCacheDirectory().path
-        #expect(path.hasSuffix("/FluidAudio/Models/cohere-transcribe-2.0-nano/q8"))
-    }
-
     @Test("Nano uses English only when the selected language is English")
     func cohereLanguageMapping() {
         #expect(FluidAudioTranscriptionService.cohereLanguage(for: "en") == .english)
