@@ -44,6 +44,12 @@ import Testing
         #expect(FluidAudioTranscriptionService.cohereLanguage(for: "hinglish") == nil)
     }
 
+    @Test("Nano uses verbatim transcription when filler removal is disabled")
+    func cohereTranscriptModeFollowsFillerRemoval() {
+        #expect(FluidAudioTranscriptionService.cohereTranscriptMode(removeFillerWords: true) == .clean)
+        #expect(FluidAudioTranscriptionService.cohereTranscriptMode(removeFillerWords: false) == .verbatim)
+    }
+
     @Test("unknown FluidAudio ids are reported as unknown")
     func unknownIdsDoNotDefaultToV3() {
         #expect(FluidAudioModelManager.knownAsrVersion(for: "parakeet-realtime-eou-120m") == nil)

@@ -175,7 +175,7 @@
       "is_experimental": false,
       "is_deprecated": false,
       "release_date": "2026-12-07",
-      "notes": "CoreML q8 bundle; runs in clean transcript mode."
+      "notes": "CoreML q8 bundle; transcript mode follows the Remove filler words setting."
     },
     {
       "id": "ggml-large-v3",

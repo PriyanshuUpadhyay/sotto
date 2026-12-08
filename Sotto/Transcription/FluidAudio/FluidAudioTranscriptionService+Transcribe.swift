@@ -32,8 +32,9 @@ extension FluidAudioTranscriptionService {
             let pipeline = coherePipeline ?? CoherePipeline()
             coherePipeline = pipeline
             let language = Self.cohereLanguage(for: UserDefaults.standard.string(forKey: "SelectedLanguage"))
+            let transcriptMode = Self.cohereTranscriptMode(removeFillerWords: FillerWordManager.shared.isEnabled)
             let result = try await pipeline.transcribeLong(
-                audio: samples, models: models, language: language, transcriptMode: .clean)
+                audio: samples, models: models, language: language, transcriptMode: transcriptMode)
             return result.text
         }
 
@@ -138,6 +139,10 @@ extension FluidAudioTranscriptionService {
 
     static func cohereLanguage(for selectedLanguage: String?) -> CohereAsrConfig.Language? {
         CohereAsrConfig.Language(rawValue: LanguageDictionary.cohereLanguageCode(for: selectedLanguage))
+    }
+
+    static func cohereTranscriptMode(removeFillerWords: Bool) -> CohereAsrConfig.TranscriptMode {
+        removeFillerWords ? .clean : .verbatim
     }
 
     /// Load (and cache) the Cohere CoreML encoder/decoder/vocab from the
