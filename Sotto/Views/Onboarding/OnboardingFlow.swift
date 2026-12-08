@@ -390,7 +390,7 @@ private struct OnboardingPermissionStepView: View {
     }
 }
 
-private struct ModelTierStepView: View {
+struct ModelTierStepView: View {
     let onFinish: () -> Void
 
     @State private var selected: TranscriptionTier = .balanced
@@ -403,7 +403,7 @@ private struct ModelTierStepView: View {
                 .textCase(.uppercase)
                 .foregroundColor(Palette.inkSecondary)
                 .accessibilityAddTraits(.isHeader)
-                .padding(.top, 30)
+                .padding(.top, 48) // Leave room for the overlaid step navigation.
 
             Text("Pick a transcription tier")
                 .font(.system(size: 18, weight: .semibold))
@@ -414,9 +414,7 @@ private struct ModelTierStepView: View {
                 .foregroundColor(Palette.inkSecondary)
                 .fixedSize(horizontal: false, vertical: true)
 
-            Spacer().frame(height: 8)
-
-            VStack(spacing: 10) {
+            VStack(spacing: 8) {
                 ForEach(TranscriptionTier.allCases) { tier in
                     tierRow(tier)
                 }
@@ -460,7 +458,8 @@ private struct ModelTierStepView: View {
                 }
                 Spacer()
             }
-            .padding(12)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
                 RoundedRectangle(cornerRadius: Radius.card, style: .continuous)

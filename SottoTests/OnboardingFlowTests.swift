@@ -4,6 +4,16 @@ import XCTest
 @MainActor
 final class OnboardingFlowTests: XCTestCase {
 
+    func test_modelStepFitsAtOnboardingSize() {
+        // Measure the uncompressed height at the window's width and content insets.
+        let content = ModelTierStepView(onFinish: {})
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 32)
+            .frame(width: 480)
+        let height = NSHostingView(rootView: content).fittingSize.height
+        XCTAssertLessThanOrEqual(height, 640, "Model step must fit with all tiers and the Finish button")
+    }
+
     // MARK: - Anchor 1 (positive)
     // "Step ordering is correct, the skip path reaches the essentials, and
     //  required-vs-optional gating is explicit."
