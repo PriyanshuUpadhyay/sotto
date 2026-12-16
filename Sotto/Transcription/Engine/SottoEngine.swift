@@ -81,6 +81,11 @@ class SottoEngine: NSObject, ObservableObject {
     /// terminal there, and the token match alone covers it correctly.
     var lastStopTimestamp: (date: Date, generation: Int)?
 
+    /// Monotonic `systemUptime` when the current recording entered `.recording`.
+    /// Read by `HotkeyManager` to reject stale toggle taps queued before the
+    /// recording started; cleared when leaving `.recording`.
+    var lastRecordingStartUptime: TimeInterval?
+
     let recorder = Recorder()
     var recordedFile: URL? = nil
     let recordingsDirectory: URL

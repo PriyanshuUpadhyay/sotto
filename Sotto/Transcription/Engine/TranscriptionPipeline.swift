@@ -102,8 +102,36 @@ class TranscriptionPipeline {
         trace.audioDurationSeconds = audioMetrics.durationSeconds
         trace.audioSampleCount = audioMetrics.sampleCount
 
+        let audioGateDecision = TranscriptionAudioGate.evaluate(
+            durationSeconds: audioMetrics.durationSeconds,
+            sampleCount: audioMetrics.sampleCount,
+            peakAmplitude: audioMetrics.peakAmplitude
+        )
+        if audioGateDecision.shouldSkip {
+            switch audioGateDecision {
+            case .skipTooShort(let duration):
+                logger.notice("⏭️ Skipping ASR: recording too short (\(String(format: "%.2fs", duration), privacy: .public), samples=\(audioMetrics.sampleCount ?? 0, privacy: .public))")
+            case .skipSilent(let peak):
+                logger.notice("⏭️ Skipping ASR: recording silent (duration=\(String(format: "%.2fs", audioMetrics.durationSeconds ?? 0), privacy: .public), peak=\(String(format: "%.5f", peak), privacy: .public))")
+            case .transcribe:
+                break
+            }
+            session?.cancel()
+            modelContext.delete(transcription)
+            try? modelContext.save()
+            try? FileManager.default.removeItem(at: audioURL)
+            await onDismiss(false)
+            return
+        }
+
         do {
-            let transcribed = try await transcribeAudio(audioURL: audioURL, model: model, session: session, audioMetrics: audioMetrics, trace: &trace)
+            let transcribed = try await transcribeAudio(
+                audioURL: audioURL,
+                model: model,
+                session: session,
+                audioMetrics: (audioMetrics.durationSeconds, audioMetrics.sampleCount),
+                trace: &trace
+            )
             var text = transcribed.text
             let transcriptionDuration = transcribed.transcriptionDuration
 
@@ -194,8 +222,9 @@ class TranscriptionPipeline {
         // Otherwise keep the panel up for the post-paste ReviewTray only when
         // a paste actually landed (completed run with text). Failure / empty
         // tails hide it immediately as before.
+        let hasNonEmptyPasteText = !(finalPastedText?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true)
         let keepForReview = !presentedComposeReview
-            && finalPastedText != nil
+            && hasNonEmptyPasteText
             && transcription.transcriptionStatus == TranscriptionStatus.completed.rawValue
         await onDismiss(keepForReview)
 
@@ -236,18 +265,19 @@ class TranscriptionPipeline {
         CursorPaster.pasteAtCursor(textToInsert, dictationGeneration: dictationGeneration)
     }
 
-    private static func audioMetrics(for url: URL) async -> (durationSeconds: Double?, sampleCount: Int?) {
+    private nonisolated static func audioMetrics(for url: URL) async -> (durationSeconds: Double?, sampleCount: Int?, peakAmplitude: Float?) {
         if let audioFile = try? AVAudioFile(forReading: url) {
             let sampleRate = audioFile.fileFormat.sampleRate
             let sampleCount = Int(audioFile.length)
             let duration = sampleRate > 0 ? Double(audioFile.length) / sampleRate : nil
-            return (duration, sampleCount)
+            let peak = TranscriptionAudioGate.peakAmplitude(in: audioFile)
+            return (duration, sampleCount, peak)
         }
 
         let audioAsset = AVURLAsset(url: url)
         let duration = (try? CMTimeGetSeconds(await audioAsset.load(.duration))).flatMap { value in
             value.isFinite ? value : nil
         }
-        return (duration, nil)
+        return (duration, nil, nil)
     }
 }

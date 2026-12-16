@@ -1,6 +1,4 @@
 import Foundation
-import AVFoundation
-import os
 
 /// Runtime audio cue synthesizer (P3.F / spec §3.10, §6.3).
 ///
@@ -9,11 +7,17 @@ import os
 /// No bundled audio assets. All cues clamp under 300ms.
 ///
 /// Engine lifecycle:
-/// - `AVAudioEngine` + a single `AVAudioPlayerNode` are created at init and never
-///   torn down. `warmUp()` starts the engine + schedules a silent pre-roll once,
-///   masking the ~50–100ms first-cue startup latency (see plan P3.F risk note).
-/// - Subsequent cue calls just synthesize a fresh `AVAudioPCMBuffer` and call
-///   `scheduleBuffer` — no per-cue start/stop.
+/// - `AVAudioEngine` + a single `AVAudioPlayerNode` live on a dedicated private
+///   serial `DispatchQueue` (`CueAudioRunner`). `AVAudioEngine.start()` makes
+///   synchronous CoreAudio HAL IPC that can block for 10+ seconds on a stalled
+///   output device, so it must NEVER run on `@MainActor` or Swift's cooperative
+///   thread pool.
+/// - `warmUp()` starts the engine + schedules a silent pre-roll asynchronously
+///   off the main thread, masking ~50–100ms first-cue startup latency without
+///   blocking launch or dictation.
+/// - Failed starts enter exponential backoff (`CueEngineBackoff`) and clear
+///   immediately on `AVAudioEngineConfigurationChange` or a default-output
+///   device change. Cues delayed behind a slow start are dropped once stale.
 ///
 /// Loudness normalization: every note's per-cue amplitude is shaped by the same
 /// envelope helper, then the entire summed buffer is scaled by `masterGain` so
@@ -24,12 +28,7 @@ final class CueSynthesizer {
 
     // MARK: - Engine
 
-    private let engine = AVAudioEngine()
-    private let player = AVAudioPlayerNode()
-    private let sampleRate: Double = 44_100
-    private let format: AVAudioFormat
-    private var didWarmUp = false
-    private let logger = Logger(subsystem: OSLogSubsystems.app, category: "CueSynthesizer")
+    private let runner = CueAudioRunner()
 
     /// Master gain applied to every generated buffer. Tuned so the loudest cue
     /// (start pluck — single voice peaking near 1.0) sits comfortably below
@@ -38,46 +37,26 @@ final class CueSynthesizer {
     /// pre-W7 0.45 default.
     nonisolated static let masterGain: Float = 0.32
 
-    private init() {
-        format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 1)!
-        engine.attach(player)
-        engine.connect(player, to: engine.mainMixerNode, format: format)
+    /// Maximum time a queued cue may wait behind an in-flight CoreAudio call
+    /// before being dropped instead of playing noticeably late.
+    nonisolated static let maxCueQueueAge: TimeInterval = 0.5
+
+    nonisolated static func isCueFresh(
+        enqueuedAt: TimeInterval,
+        now: TimeInterval,
+        maxAge: TimeInterval = maxCueQueueAge
+    ) -> Bool {
+        guard now >= enqueuedAt else { return true }
+        return (now - enqueuedAt) <= maxAge
     }
+
+    private init() {}
 
     /// Starts the engine, fires `player.play()`, and schedules a silent pre-roll
-    /// to flush the audio graph. Idempotent — call from app launch
-    /// (`SottoApp.init` after manager construction).
+    /// off the main thread. Idempotent — call from app launch (`SottoApp.init`).
     func warmUp() {
-        guard !didWarmUp else { return }
-        didWarmUp = true
-        do {
-            engine.prepare()
-            try engine.start()
-            player.play()
-            // Silent zero-amplitude buffer (~80ms) to hide first-cue startup
-            // latency. The audio graph processes this while the user is reading
-            // UI; subsequent cues fire instantly.
-            if let silent = makeBuffer(totalDuration: 0.080, notes: []) {
-                player.scheduleBuffer(silent, completionHandler: nil)
-            }
-        } catch {
-            logger.error("warmUp failed: \(error.localizedDescription, privacy: .public)")
-        }
-    }
-
-    /// Restarts the engine if it was stopped (system audio device change,
-    /// route reconfiguration, etc). Lazy — first cue after a stop pays the
-    /// restart cost; subsequent cues stay hot.
-    private func ensureRunning() {
-        if !didWarmUp { warmUp(); return }
-        if !engine.isRunning {
-            do {
-                try engine.start()
-                if !player.isPlaying { player.play() }
-            } catch {
-                logger.error("ensureRunning restart failed: \(error.localizedDescription, privacy: .public)")
-            }
-        }
+        guard !AppRuntimeMode.isHeadlessTest else { return }
+        runner.warmUp()
     }
 
     // MARK: - Cues
@@ -265,77 +244,12 @@ final class CueSynthesizer {
         return out
     }
 
-    /// Generates a buffer for the given notes and schedules it on the player.
-    /// Engine + player are guaranteed running.
+    /// Enqueues synthesis and playback on the dedicated audio queue. Never
+    /// blocks `@MainActor`, even when CoreAudio HAL stalls on a hung output device.
     private func schedule(notes: [CueNote], totalDuration: Double) {
-        ensureRunning()
-        guard let buffer = makeBuffer(totalDuration: totalDuration, notes: notes) else { return }
-        player.scheduleBuffer(buffer, completionHandler: nil)
-    }
-
-    /// Synthesizes a mono PCM buffer summing all notes with each note's own
-    /// linear-attack / exponential-decay envelope. Adds a 4 ms trailing fade-out
-    /// across the whole buffer to suppress click artifacts at cue end.
-    /// Master gain applied last to normalize loudness across cues.
-    private func makeBuffer(totalDuration: Double, notes: [CueNote]) -> AVAudioPCMBuffer? {
-        let frameCount = AVAudioFrameCount(totalDuration * sampleRate)
-        guard frameCount > 0,
-              let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frameCount) else {
-            return nil
-        }
-        buffer.frameLength = frameCount
-        guard let channel = buffer.floatChannelData?[0] else { return nil }
-
-        // Zero out
-        let totalFrames = Int(frameCount)
-        for i in 0..<totalFrames { channel[i] = 0 }
-
-        let twoPi = 2.0 * Double.pi
-        for note in notes {
-            let startFrame = Int(note.startTime * sampleRate)
-            let noteFrames = Int(note.duration * sampleRate)
-            let attackFrames = max(1, Int(note.attack * sampleRate))
-            let decayFrames = max(1, noteFrames - attackFrames)
-            // Exponential decay: ~60 dB drop across decayFrames.
-            let decayConst = log(1000.0) / Double(decayFrames)
-            let phaseInc = twoPi * note.frequency / sampleRate
-            var phase = 0.0
-
-            for f in 0..<noteFrames {
-                let dst = startFrame + f
-                if dst < 0 || dst >= totalFrames { continue }
-                let envelope: Double
-                if f < attackFrames {
-                    // Linear attack — tiny ramp-in suppresses click at note start.
-                    envelope = Double(f) / Double(attackFrames)
-                } else {
-                    // Exponential decay — natural, plucky tail.
-                    let t = Double(f - attackFrames)
-                    envelope = exp(-decayConst * t)
-                }
-                channel[dst] += Float(sin(phase) * envelope * note.amplitude)
-                phase += phaseInc
-                if phase > twoPi { phase -= twoPi }
-            }
-        }
-
-        // Trailing 4 ms linear fade-out across the whole buffer's tail. Belt-
-        // and-braces against any residual amplitude at buffer end (the
-        // exponential decay never quite hits zero).
-        let fadeFrames = min(Int(0.004 * sampleRate), totalFrames)
-        if fadeFrames > 1 {
-            let start = totalFrames - fadeFrames
-            for f in 0..<fadeFrames {
-                let g = Float(1.0 - Double(f) / Double(fadeFrames - 1))
-                channel[start + f] *= g
-            }
-        }
-
-        // Master gain — normalizes peak loudness across cues regardless of
-        // voice count (single-pluck vs. 8-voice stacked arpeggio).
-        for i in 0..<totalFrames { channel[i] *= CueSynthesizer.masterGain }
-
-        return buffer
+        guard !AppRuntimeMode.isHeadlessTest else { return }
+        let enqueuedAt = ProcessInfo.processInfo.systemUptime
+        runner.play(notes: notes, totalDuration: totalDuration, enqueuedAt: enqueuedAt)
     }
 }
 

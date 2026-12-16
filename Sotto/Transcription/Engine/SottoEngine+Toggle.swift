@@ -15,6 +15,7 @@ extension SottoEngine {
         if recordingState == .recording {
             partialTranscript = ""
             firstAudioGate.reset()
+            lastRecordingStartUptime = nil
             recordingState = .transcribing
             lastStopTimestamp = (Date(), enhancementService?.dictationGeneration ?? 0)
             isWarmingUp = await !currentModelIsWarm()
@@ -88,6 +89,7 @@ extension SottoEngine {
                     }
 
                     self.recordingState = .recording
+                    self.lastRecordingStartUptime = ProcessInfo.processInfo.systemUptime
                     self.logger.notice("toggleRecord: state=recording, starting audio hardware")
                     // Bumped SYNCHRONOUSLY, before any of the async record-start
                     // work below — scopes every context write (selected text,

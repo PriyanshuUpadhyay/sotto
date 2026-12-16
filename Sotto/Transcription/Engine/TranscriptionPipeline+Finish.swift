@@ -88,6 +88,7 @@ extension TranscriptionPipeline {
         onPreviewShown: () -> Void
     ) {
         if let textToPaste = finalPastedText,
+           !textToPaste.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
            transcription.transcriptionStatus == TranscriptionStatus.completed.rawValue,
            !presentedComposeReview {
 
