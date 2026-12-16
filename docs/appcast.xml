@@ -3,14 +3,14 @@
     <channel>
         <title>Sotto</title>
         <item>
-            <title>0.3.11</title>
-            <pubDate>Tue, 08 Dec 2026 09:36:57 +0000</pubDate>
+            <title>0.3.12</title>
+            <pubDate>Wed, 16 Dec 2026 16:31:32 +0000</pubDate>
             <link>https://github.com/PriyanshuUpadhyay/sotto</link>
-            <sparkle:version>15</sparkle:version>
-            <sparkle:shortVersionString>0.3.11</sparkle:shortVersionString>
+            <sparkle:version>16</sparkle:version>
+            <sparkle:shortVersionString>0.3.12</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
             <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <enclosure url="https://github.com/PriyanshuUpadhyay/sotto/releases/download/v0.3.11/Sotto-0.3.11.dmg" length="34036885" type="application/octet-stream" sparkle:edSignature="UiSI2Dms8M1jjABJC1RrAakhTrceKd9RszY/6dZToynmcX4Hip9vsScaqwwgdpUqOKwqMiKl5Ii/naojMPwhAA=="/>
+            <enclosure url="https://github.com/PriyanshuUpadhyay/sotto/releases/download/v0.3.12/Sotto-0.3.12.dmg" length="34081881" type="application/octet-stream" sparkle:edSignature="WfT+uAu1ideV1MmG6z97P+uQNKrJD9fyrk8fz5r3k+p1FRY2x0uGAH67oGFOxghMS4pktamRnVuHJ6/D/pWuCQ=="/>
         </item>
     </channel>
 </rss>
